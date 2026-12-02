@@ -126,6 +126,9 @@ PHP_BIN=/usr/bin/php8.5 bash deploy/deploy-from-git.sh /path/to/app
 # "Deployed but the site looks old?" read-only diagnosis (bypasses Cloudflare)
 bash deploy/diagnose-live.sh /path/to/app
 
+# One-time per-site nginx fix (duplicate headers, /api 404, real client IP)
+sudo bash deploy/patch-cloudpanel-vhost.sh
+
 # Post-deploy verification (exits non-zero on a stale build or old headers)
 node deploy/verify-production-deployment.mjs
 ```

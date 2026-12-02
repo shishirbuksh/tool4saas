@@ -118,28 +118,37 @@ are cleared.
 
 ## 5. Required nginx state (CloudPanel)
 
-- `deploy/cloudpanel-vhost.conf` must be the active vhost
+Apply the per-site patch (backs up the vhost, tests the config, rolls back on
+failure, and leaves `/etc/nginx/global_settings` alone for the other sites):
+
+```bash
+cd "$APP_DIR"
+sudo bash deploy/patch-cloudpanel-vhost.sh
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+It does four things to `/etc/nginx/sites-enabled/tool4saas.com.conf`:
+
+- comments out `include /etc/nginx/global_settings;` (that file adds
+  `X-Frame-Options`, `X-Content-Type-Options`, `X-XSS-Protection`,
+  `X-Permitted-Cross-Domain-Policies` and `Referrer-Policy: same-origin`, which
+  duplicate and contradict what Laravel sends)
+- comments out the server-level `add_header X-Content-Type-Options` and
+  `add_header Strict-Transport-Security` (Laravel emits both)
+- adds `location = /api { return 404; }` so `/api` can never be normalised to
+  `/api/` and back
+- adds Cloudflare `set_real_ip_from` ranges + `real_ip_header CF-Connecting-IP`
+
+Static-asset locations keep their own `add_header`s (they cancel inheritance
+and need the transport headers because nginx serves those files without PHP).
+
+- `deploy/cloudpanel-vhost.conf` must remain the reference for the active vhost
   (`/etc/nginx/sites-enabled/tool4saas.com.conf`).
-- The file now contains Cloudflare `set_real_ip_from` ranges + `real_ip_header
-  CF-Connecting-IP`, an exact `location = /api { return 404; }`, and no
-  duplicate `X-Content-Type-Options` / `Strict-Transport-Security` add_header
-  for proxied responses (Laravel owns them).
-- `/etc/nginx/global_settings` is CloudPanel-managed. If it still contains:
-
-  ```nginx
-  add_header X-XSS-Protection "1; mode=block";
-  add_header X-Permitted-Cross-Domain-Policies "master-only";
-  add_header Referrer-Policy "same-origin";
-  add_header X-Frame-Options "SAMEORIGIN";
-  ```
-
-  remove those four lines (they are obsolete and they conflict with Laravel's
-  `Referrer-Policy: strict-origin-when-cross-origin`). Then `nginx -t` and
-  reload. This is the only change that cannot live in the git repo.
 
 - Cloudflare → Rules → Transform Rules: make sure no rule appends
   `X-Frame-Options`, `Referrer-Policy`, `X-Content-Type-Options` or
-  `Strict-Transport-Security` (that is what produced the duplicates).
+  `Strict-Transport-Security`. If the verifier still reports duplicates after
+  the origin patch, a Transform Rule is the remaining source.
 
 ## 6. Which pages Google and other bots crawl
 
