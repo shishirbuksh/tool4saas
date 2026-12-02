@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Tool4SaaS — Production preflight checks
+# Fails fast when the server is not safe to serve production traffic.
+# Usage: bash deploy/preflight.sh
+# ==============================================================================
+
+set -u
+
+cd "$(dirname "$0")/.." || exit 1
+
+PASS=0
+WARN=0
+FAIL=0
+
+pass() { printf '  \033[32m[PASS]\033[0m %s\n' "$1"; PASS=$((PASS + 1)); }
+warn() { printf '  \033[33m[WARN]\033[0m %s\n' "$1"; WARN=$((WARN + 1)); }
+fail() { printf '  \033[31m[FAIL]\033[0m %s\n' "$1"; FAIL=$((FAIL + 1)); }
+
+read_env() {
+  [ -f .env ] || return 0
+  awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); gsub(/\r/, ""); gsub(/^"|"$/, ""); print; exit }' .env
+}
+
+echo "=============================================================="
+echo " Tool4SaaS production preflight — $(pwd)"
+echo "=============================================================="
+
+# --- PHP runtime -------------------------------------------------------------
+PHP_VERSION="$(php -r 'echo PHP_VERSION;' 2>/dev/null || echo "0")"
+if php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' 2>/dev/null; then
+  pass "PHP >= 8.3 (found ${PHP_VERSION})"
+else
+  fail "PHP 8.3+ required (found ${PHP_VERSION})"
+fi
+
+for ext in mbstring openssl curl xml gd intl zip fileinfo json tokenizer ctype; do
+  if [ "$(php -r "echo extension_loaded('${ext}') ? '1' : '0';" 2>/dev/null)" = "1" ]; then
+    pass "PHP extension: ${ext}"
+  else
+    fail "Missing PHP extension: ${ext}"
+  fi
+done
+
+# --- Environment -------------------------------------------------------------
+if [ -f .env ]; then
+  pass ".env exists"
+else
+  fail ".env is missing (copy .env.example and run php artisan key:generate)"
+fi
+
+APP_ENV="$(read_env APP_ENV)"
+APP_DEBUG="$(read_env APP_DEBUG)"
+APP_KEY="$(read_env APP_KEY)"
+APP_URL="$(read_env APP_URL)"
+SECURE_COOKIE="$(read_env SESSION_SECURE_COOKIE)"
+
+[ "$APP_ENV" = "production" ] && pass "APP_ENV=production" || fail "APP_ENV must be 'production' (found '${APP_ENV:-unset}')"
+
+if [ "$APP_DEBUG" = "false" ] || [ "$APP_DEBUG" = "0" ]; then
+  pass "APP_DEBUG is disabled"
+else
+  fail "APP_DEBUG must be false (found '${APP_DEBUG:-unset}')"
+fi
+
+if [ -n "$APP_KEY" ] && [ "${#APP_KEY}" -ge 32 ]; then
+  pass "APP_KEY is set"
+else
+  fail "APP_KEY is empty (run: php artisan key:generate --force)"
+fi
+
+case "$APP_URL" in
+  https://*) pass "APP_URL uses HTTPS (${APP_URL})" ;;
+  *) fail "APP_URL must use HTTPS (found '${APP_URL:-unset}')" ;;
+esac
+
+if [ "$SECURE_COOKIE" = "true" ] || [ "$SECURE_COOKIE" = "1" ]; then
+  pass "SESSION_SECURE_COOKIE is enabled"
+else
+  warn "SESSION_SECURE_COOKIE is not true — session cookies could be sent over HTTP"
+fi
+
+# --- Analytics / monetization ------------------------------------------------
+ADSENSE_CLIENT="$(read_env ADSENSE_CLIENT)"
+GA_ID="$(read_env GA_ID)"
+
+case "$ADSENSE_CLIENT" in
+  ca-pub-*[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*) pass "ADSENSE_CLIENT configured" ;;
+  "") warn "ADSENSE_CLIENT is empty — ads.txt falls back to the config default" ;;
+  *) warn "ADSENSE_CLIENT does not look like a real publisher ID ('${ADSENSE_CLIENT}')" ;;
+esac
+
+if [ -n "$GA_ID" ]; then
+  pass "GA_ID configured (${GA_ID})"
+else
+  warn "GA_ID is empty — analytics is disabled"
+fi
+
+if [ -n "$(read_env FUNDING_CHOICES_ID)" ]; then
+  pass "FUNDING_CHOICES_ID configured (EEA/UK ad consent)"
+else
+  warn "FUNDING_CHOICES_ID is empty — EEA/UK AdSense consent needs Google Funding Choices"
+fi
+
+# --- Application dependencies & assets ---------------------------------------
+if [ -f vendor/autoload.php ]; then
+  pass "Composer dependencies installed"
+else
+  fail "vendor/autoload.php missing (run: composer install --no-dev --optimize-autoloader)"
+fi
+
+if [ -f public/build/manifest.json ]; then
+  pass "Vite build manifest present"
+  if [ -d public/build/assets ] && [ -n "$(find public/build/assets -maxdepth 1 -type f -name 'app-*' -print -quit 2>/dev/null)" ]; then
+    pass "Vite hashed assets present"
+  else
+    fail "public/build/assets is empty — run: npm ci && npm run build"
+  fi
+else
+  fail "public/build/manifest.json missing — run: npm ci && npm run build"
+fi
+
+# --- Writable runtime directories -------------------------------------------
+for dir in storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; do
+  if [ -d "$dir" ] && [ -w "$dir" ]; then
+    pass "Writable: ${dir}"
+  else
+    fail "Not writable: ${dir}"
+  fi
+done
+
+# --- Webroot hygiene ---------------------------------------------------------
+if [ -f public/.env ]; then
+  fail "public/.env exists — environment secrets are web-accessible"
+else
+  pass "No .env inside public/"
+fi
+
+if [ -d public/_astro ] || [ -d dist ] || [ -d src/pages ]; then
+  fail "Astro artifacts detected (public/_astro, dist/ or src/pages/) — remove the old stack"
+else
+  pass "No Astro artifacts present"
+fi
+
+if find . -maxdepth 2 -name '*.astro' -not -path './vendor/*' -not -path './node_modules/*' -print -quit 2>/dev/null | grep -q .; then
+  fail ".astro files present — the repository is not the Laravel app"
+else
+  pass "No .astro files present"
+fi
+
+echo "--------------------------------------------------------------"
+printf ' Preflight: %d passed, %d warnings, %d failed\n' "$PASS" "$WARN" "$FAIL"
+echo "--------------------------------------------------------------"
+
+[ "$FAIL" -eq 0 ]

@@ -1,0 +1,27 @@
+{
+  "name": "tool4saas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Productivity toolkit — free online tools for invoices, QR codes, resumes and text utilities.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "php ./vendor/bin/pest"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "jsbarcode": "^3.12.3",
+    "jsqr": "^1.4.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.3.289",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "alpinejs": "^3.14.9",
+    "daisyui": "^5.7.50",
+    "laravel-vite-plugin": "^2.0.2",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.5"
+  }
+}

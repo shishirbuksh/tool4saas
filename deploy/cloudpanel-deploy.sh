@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Tool4SaaS — CloudPanel Production Deployment Script
+# Target: Hostinger VPS / CloudPanel (Debian/Ubuntu)
+# ==============================================================================
+
+set -e
+
+echo "🚀 [1/8] Starting Tool4SaaS Production Deployment..."
+
+# Determine deployment directory
+TARGET_DIR="${1:-$(pwd)}"
+cd "$TARGET_DIR"
+
+if [ ! -f "artisan" ]; then
+    echo "❌ Error: artisan not found in $TARGET_DIR. Please run this script from the project root."
+    exit 1
+fi
+
+echo "📁 Working directory: $TARGET_DIR"
+
+# 1. Environment check
+echo "⚙️  [2/7] Verifying environment configuration..."
+if [ ! -f ".env" ]; then
+    echo "⚠️  .env not found. Copying from .env.example..."
+    cp .env.example .env
+fi
+
+# Ensure APP_ENV=production and APP_DEBUG=false
+sed -i 's/^APP_ENV=.*/APP_ENV=production/' .env
+sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' .env
+
+# Ensure CACHE_STORE=file (Tool4SaaS uses file cache with zero database dependency)
+if ! grep -q "CACHE_STORE=" .env; then
+    echo "CACHE_STORE=file" >> .env
+fi
+
+# 2. Composer dependencies (MUST run before any artisan commands)
+echo "📦 [3/8] Installing Composer production dependencies..."
+if command -v composer &> /dev/null; then
+    COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction
+else
+    echo "❌ Composer not found in PATH."
+    exit 1
+fi
+
+# Generate APP_KEY if empty
+if grep -q "APP_KEY=$" .env || grep -q "APP_KEY=\"\"" .env; then
+    echo "🔑 Generating APP_KEY..."
+    php artisan key:generate --force
+fi
+
+# 3. Frontend assets (Vite) — always rebuild so `public/build` matches the code
+echo "🏗️  [4/8] Building production frontend assets..."
+if command -v npm &> /dev/null; then
+    if [ -f "package-lock.json" ]; then
+        npm ci --no-audit --no-fund
+    else
+        npm install --no-audit --no-fund
+    fi
+    npm run build
+else
+    echo "⚠️  npm not found — keeping the committed public/build assets."
+fi
+
+# 4. Permissions check
+echo "🔒 [5/8] Setting directory permissions for storage and cache..."
+mkdir -p storage/framework/{cache,sessions,views,testing} storage/logs bootstrap/cache
+chmod -R 775 storage bootstrap/cache
+
+# If run under root, detect site owner and chown if possible
+if [ "$(id -u)" -eq 0 ]; then
+    SITE_USER=$(stat -c '%U' "$TARGET_DIR" 2>/dev/null || echo "")
+    if [ -n "$SITE_USER" ] && [ "$SITE_USER" != "root" ]; then
+        echo "👤 Setting ownership to $SITE_USER..."
+        chown -R "$SITE_USER":"$SITE_USER" "$TARGET_DIR"
+    fi
+fi
+
+# 4.5. Production preflight — refuse to continue on an unsafe configuration
+echo "🧪 [5.5/8] Running production preflight checks..."
+bash deploy/preflight.sh
+
+# 5. Laravel Production Optimization Caches
+echo "⚡ [6/8] Warming production caches (config, routes, views)..."
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+# 5.5. Ensure static Open Graph PNGs are up to date
+if [ ! -f "public/og/home.png" ]; then
+    echo "🖼️  Generating missing static Open Graph images..."
+    php artisan og:generate --force || true
+fi
+
+# 6. Purge Varnish cache (if active) so updated pages & assets serve immediately
+if command -v varnishadm &> /dev/null; then
+    varnishadm "ban req.url ~ ^/" 2>/dev/null && echo "🧹 Varnish cache purged." || true
+fi
+
+# 7. IndexNow Instant Search Engine Notification
+echo "📡 [7/8] Submitting indexable sitemap URLs to IndexNow..."
+php artisan seo:indexnow || echo "⚠️  IndexNow ping skipped (non-critical network timeout)."
+
+# 8. Reload PHP-FPM
+echo "🔄 [8/8] Reloading PHP-FPM service..."
+if command -v systemctl &> /dev/null; then
+    for version in 8.3 8.2 8.4; do
+        if systemctl is-active --quiet "php${version}-fpm" 2>/dev/null; then
+            (sudo systemctl reload "php${version}-fpm" 2>/dev/null || systemctl reload "php${version}-fpm" 2>/dev/null || echo "ℹ️  PHP-FPM reload skipped (requires sudo or managed via CloudPanel UI).") && echo "✅ PHP-FPM service active."
+            break
+        fi
+    done
+fi
+
+echo "🎉 Deployment successfully completed! Tool4SaaS is live and optimized."

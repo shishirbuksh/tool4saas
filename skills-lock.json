@@ -1,0 +1,153 @@
+{
+  "version": 2,
+  "skills": {
+    "Alpine.js Expert": {
+      "source": "labs-web/lab-alpinejs",
+      "commit": "cb654d37f69cb86cbb52f5cc47c15e47ba8bc8f3",
+      "sourceType": "github",
+      "skillPath": ".agent/skills/alpinejs/SKILL.md",
+      "computedHash": "32289a45e9c95b88f5d036d052282ddca0d582959484e7ce974dc5539ed38218"
+    },
+    "adsense-site-auditor": {
+      "source": "yantoumu/adsense-site-auditor-skill",
+      "sourceType": "github",
+      "skillPath": "adsense-site-auditor/SKILL.md",
+      "computedHash": "2d29cb79f79c2bf5ad9c4bee7a2c583d808faa3d5d6f9859fa2a439a70fee7fd"
+    },
+    "alpine-js": {
+      "source": "Mindrally/skills",
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "sourceType": "github",
+      "skillPath": "alpine-js/SKILL.md",
+      "computedHash": "f7a9d78988248f32cfba61f8b1b87b4dc0ca2db42a6eadcf301b66b7367e03a2"
+    },
+    "daisyui": {
+      "source": "saadeghi/daisyui",
+      "sourceType": "github",
+      "skillPath": "skills/daisyui/SKILL.md",
+      "computedHash": "9e9f0019c70418640e717d13c931cb373493bc1f3956279bc2002ed9b065ab82"
+    },
+    "docs-seo": {
+      "source": "samber/developer-relations-skills",
+      "sourceType": "github",
+      "skillPath": "skills/docs-seo/SKILL.md",
+      "computedHash": "8cfb1e998811ba41c6f18dd332d40c5422c9d6158bcb01bc73d930942cf1757b"
+    },
+    "free-tools": {
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github",
+      "skillPath": "skills/free-tools/SKILL.md",
+      "computedHash": "8ac6a6881df107a32d1ed74dc0d9ae52232c7416fe4acc37ae1f281f9668e49b"
+    },
+    "google-adsense": {
+      "source": "starraider/typo3-skills",
+      "sourceType": "github",
+      "skillPath": "skills/google-adsense/SKILL.md",
+      "computedHash": "4432313f7dda97010b3f6b26f47424e4c660ab571eda042f30430ecac77c99cf"
+    },
+    "html-css-best-practices": {
+      "source": "hack23/homepage",
+      "sourceType": "github",
+      "skillPath": ".github/skills/quality/html-css-best-practices/SKILL.md",
+      "computedHash": "033dc9d5007351fb541213d240f8153f4925a8007056cb31135c29c87f6f1c30"
+    },
+    "laravel-security": {
+      "source": "affaan-m/ECC",
+      "sourceType": "github",
+      "skillPath": "skills/laravel-security/SKILL.md",
+      "computedHash": "76754b92b4dbe1d7de632944924e51196e2a35c6dcb85ec0b4ba4d13adc15af6"
+    },
+    "laravel-specialist": {
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github",
+      "skillPath": "skills/laravel-specialist/SKILL.md",
+      "computedHash": "576cc242c75c0b66f95de5843e96884ad6952e7df4d3e64a6c30309ba6559588"
+    },
+    "page-speed": {
+      "source": "ominou5/funnel-architect-plugin",
+      "commit": "7c5acf6a576317d7c9daaa6739ea12e8666848db",
+      "sourceType": "github",
+      "skillPath": "skills/page-speed/SKILL.md",
+      "computedHash": "8ebf40db8e6c949b2a8d3e9dfe972750ea170238ae22a87567e5a0c5982592ca"
+    },
+    "pagespeed-insights": {
+      "source": "EnderPuentes/ai-agent-skills",
+      "commit": "1ed0e56cec30b34dedd17645a5b687cc916a1571",
+      "sourceType": "github",
+      "skillPath": "pagespeed-insights/SKILL.md",
+      "computedHash": "d35e9373765a698ffeaaa5ed8433a639177e7313e53efa0ec78c49439153ac44"
+    },
+    "php-best-practices": {
+      "source": "AsyrafHussin/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/php-best-practices/SKILL.md",
+      "computedHash": "40b922a65a7b29c0561517c2aa505dd80950b259dec415b37dd5486f1e46771c"
+    },
+    "php-pro": {
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github",
+      "skillPath": "skills/php-pro/SKILL.md",
+      "computedHash": "06ef492ddeac207fb6ce54f0d13d17a251a0c2dcc4ec9a846e166a93926b4d1f"
+    },
+    "seo-competitor-pages": {
+      "source": "agricidaniel/claude-seo",
+      "sourceType": "github",
+      "skillPath": "skills/seo-competitor-pages/SKILL.md",
+      "computedHash": "676e3e2d2cbbee0896fa840f957ce0b3ed07f5796d20c05eb8197ef659fb929f"
+    },
+    "seo-content": {
+      "source": "agricidaniel/claude-seo",
+      "sourceType": "github",
+      "skillPath": "skills/seo-content/SKILL.md",
+      "computedHash": "7954362bd16c07942f5545c665314366551bd9f6337d79ecfe92803646ab1690"
+    },
+    "seo-google": {
+      "source": "agricidaniel/claude-seo",
+      "sourceType": "github",
+      "skillPath": "skills/seo-google/SKILL.md",
+      "computedHash": "f16dabac8a4e437095fee238cec29622c69ecf62ea17f991fb35640ab972a407"
+    },
+    "seo-optimization": {
+      "source": "hack23/homepage",
+      "sourceType": "github",
+      "skillPath": ".github/skills/quality/seo-optimization/SKILL.md",
+      "computedHash": "dffa771a9a464885ad3a4291c073704c839b36a1a67656c02a8b7de9c3553ad1"
+    },
+    "seo-programmatic": {
+      "source": "agricidaniel/claude-seo",
+      "sourceType": "github",
+      "skillPath": "skills/seo-programmatic/SKILL.md",
+      "computedHash": "af3d950c9a0dac47c960f81465ae6a974842fe3eb7189fb2a68def0b28f211d1"
+    },
+    "seo-project-setup": {
+      "source": "every-app/open-seo",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/seo-project-setup/SKILL.md",
+      "computedHash": "1d89897c5e7359cd639ad1c291def935cfa4bcf3177fc885e7cee1ac9254edcd"
+    },
+    "seo-sitemap": {
+      "source": "agricidaniel/claude-seo",
+      "sourceType": "github",
+      "skillPath": "skills/seo-sitemap/SKILL.md",
+      "computedHash": "f03ab4a51320f899f0b3e11199939f61ccefa932e73a5b9437162779a4d11aa5"
+    },
+    "seo-technical": {
+      "source": "agricidaniel/claude-seo",
+      "sourceType": "github",
+      "skillPath": "skills/seo-technical/SKILL.md",
+      "computedHash": "f616f86a08c2a2142e603b12e43851d742bdf272e5e9c61a4e44a02d2e7fdb88"
+    },
+    "tailwindcss": {
+      "source": "hairyf/skills",
+      "sourceType": "github",
+      "skillPath": "skills/tailwindcss/SKILL.md",
+      "computedHash": "a7ad5b9be2a266f7f7c972bdc1d167c82088b1e11b64127ebe3037f0597d25c3"
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "computedHash": ""
+    }
+  }
+}

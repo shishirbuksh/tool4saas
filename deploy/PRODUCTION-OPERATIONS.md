@@ -1,0 +1,152 @@
+# Tool4SaaS — Production Operations Runbook
+
+Everything below is intended to be copy-pasteable on the Hostinger / CloudPanel VPS.
+`APP_DIR` is the site root reported by CloudPanel (usually
+`/home/tool4saas/htdocs/tool4saas.com`).
+
+---
+
+## 1. What is actually running
+
+```bash
+sudo systemctl status nginx --no-pager
+ps -eo pid,user,etime,cmd --sort=-etime | grep -Ei 'nginx|php-fpm|varnish|node|artisan' | grep -v grep
+sudo ss -tlnp | grep -E ':(80|443|6081|8080|9000)\b'
+sudo nginx -t
+```
+
+## 2. Which code / commit is live
+
+```bash
+cd "$APP_DIR"
+git rev-parse HEAD
+git log -1 --format='%h %ci %s'
+git status --short
+git remote -v
+
+# Asset fingerprint served vs built
+curl -s https://tool4saas.com/ | grep -oE '/build/assets/[A-Za-z0-9_.-]+\.(js|css)'
+ls -lt public/build/assets | head
+```
+
+Compare `git rev-parse HEAD` with the commit you expect. A mismatch (or dirty
+`git status`) means the VPS is running old code.
+
+## 3. Detect stale / orphan files
+
+```bash
+# Newest and oldest files served by nginx
+find public -type f -printf '%TY-%Tm-%Td %10s %p\n' | sort | head -20
+
+# Anything not modified in 60+ days
+find public -type f -mtime +60 -printf '%TY-%Tm-%Td %p\n' | head -50
+
+# Leftovers from previous stacks
+ls -la "$APP_DIR" | grep -E '\.next|^out$|^dist$|^build$|\.astro'
+
+# Rebuild in staging and diff the webroot
+cp -a "$APP_DIR" /tmp/app-audit
+cd /tmp/app-audit && git fetch --all && git reset --hard origin/main
+composer install --no-dev --optimize-autoloader && npm ci && npm run build
+diff -rq "$APP_DIR/public/build" /tmp/app-audit/public/build | head -50
+```
+
+## 4. Deploy
+
+```bash
+cd "$APP_DIR"
+git pull --ff-only origin main
+
+# Fail-fast checks: PHP version/extensions, .env, APP_KEY, writable dirs,
+# build manifest, no Astro leftovers, no public/.env.
+bash deploy/preflight.sh
+
+bash deploy/cloudpanel-deploy.sh "$APP_DIR"
+sudo nginx -t && sudo systemctl reload nginx
+node deploy/verify-production-deployment.mjs
+```
+
+The verification script exits non-zero on any failure, so it is safe to gate a
+deployment on it. `cloudpanel-deploy.sh` runs `preflight.sh` itself and aborts
+before touching caches if the server is not production-safe.
+
+## 5. Required nginx state (CloudPanel)
+
+- `deploy/cloudpanel-vhost.conf` must be the active vhost
+  (`/etc/nginx/sites-enabled/tool4saas.com.conf`).
+- The file now contains Cloudflare `set_real_ip_from` ranges + `real_ip_header
+  CF-Connecting-IP`, an exact `location = /api { return 404; }`, and no
+  duplicate `X-Content-Type-Options` / `Strict-Transport-Security` add_header
+  for proxied responses (Laravel owns them).
+- `/etc/nginx/global_settings` is CloudPanel-managed. If it still contains:
+
+  ```nginx
+  add_header X-XSS-Protection "1; mode=block";
+  add_header X-Permitted-Cross-Domain-Policies "master-only";
+  add_header Referrer-Policy "same-origin";
+  add_header X-Frame-Options "SAMEORIGIN";
+  ```
+
+  remove those four lines (they are obsolete and they conflict with Laravel's
+  `Referrer-Policy: strict-origin-when-cross-origin`). Then `nginx -t` and
+  reload. This is the only change that cannot live in the git repo.
+
+- Cloudflare → Rules → Transform Rules: make sure no rule appends
+  `X-Frame-Options`, `Referrer-Policy`, `X-Content-Type-Options` or
+  `Strict-Transport-Security` (that is what produced the duplicates).
+
+## 6. Which pages Google and other bots crawl
+
+Real visitor IPs only appear once `real_ip` is configured (section 5).
+
+```bash
+LOG=/var/log/nginx/access.log
+
+# Hits per bot
+grep -aioE 'googlebot|googlebot-image|mediapartners-google|bingbot|gptbot|oai-searchbot|perplexitybot|claudebot|ccbot|applebot|yandexbot' "$LOG" \
+  | sort | uniq -c | sort -rn
+
+# What Googlebot requested
+grep -ai 'googlebot' "$LOG" | awk '{print $7}' | sort | uniq -c | sort -rn | head -50
+
+# Status codes Googlebot received (404/5xx are the ones to fix)
+grep -ai 'googlebot' "$LOG" | awk '{print $9}' | sort | uniq -c | sort -rn
+
+# Googlebot hits per day
+grep -ai 'googlebot' "$LOG" | awk '{print $4}' | cut -d: -f1 | sort | uniq -c
+
+# URLs returning 404 to any crawler
+grep -aiE 'bot|crawler|spider' "$LOG" | awk '$9==404 {print $7}' | sort | uniq -c | sort -rn | head
+
+# Live tail
+sudo tail -f "$LOG" | grep -aiE 'googlebot|bingbot|perplexitybot|gptbot'
+```
+
+Cross-check without logs:
+
+- **Search Console** → Settings → Crawl stats; URL Inspection → Test live URL.
+- **Bing Webmaster Tools** → Crawl information.
+- **Cloudflare** → Analytics → Bots (or Logpush to R2).
+
+Confirm bots receive the same HTML as users (no cloaking):
+
+```bash
+curl -s -A 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' \
+  https://tool4saas.com/json-formatter | sha256sum
+curl -s https://tool4saas.com/json-formatter | sha256sum
+```
+
+## 7. Post-deploy smoke checks
+
+```bash
+for u in / /robots.txt /sitemap.xml /ads.txt /llms.txt /json-formatter /api /api/ /pdf-split /nope-404; do
+  printf '%-18s ' "$u"
+  curl -s -o /dev/null -w '%{http_code} %{time_total}s %{size_download}B\n' "https://tool4saas.com$u"
+done
+
+# Headers: each security header must appear exactly once
+curl -sI https://tool4saas.com/ | grep -iE 'content-security|referrer-policy|x-content-type|strict-transport|x-frame|permissions-policy'
+```
+
+Expected: `/api` and `/api/` → `404` (no `Location`), `/pdf-split` → `301`
+`/pdf-merge`, sitemap URLs all `200`.
