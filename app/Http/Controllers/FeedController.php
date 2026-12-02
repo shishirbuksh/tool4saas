@@ -166,7 +166,9 @@ final class FeedController extends Controller
 
         return response($body, 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
-            'Cache-Control' => 'public, max-age=86400, s-maxage=86400',
+            // Short TTL: robots.txt changes on deploy and Cloudflare caches it at
+            // the edge. 5 minutes keeps a fix from being invisible for a day.
+            'Cache-Control' => 'public, max-age=300, s-maxage=300',
         ]);
     }
 

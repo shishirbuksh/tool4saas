@@ -145,7 +145,7 @@ async function run() {
     record(
       'Feeds (robots.txt, sitemap.xml, ads.txt)',
       robotsOk && sitemapOk && adsOk,
-      `robots=${robotsRes.status} (api-rule=${robotsTxt.includes('Disallow: /api\n')}, up-rule=${robotsTxt.includes('Disallow: /up')}, old-rule=${robotsTxt.includes('Disallow: /api/')}), sitemap=${sitemapRes.status}, ads=${adsRes.status}`
+      `robots=${robotsRes.status} (api-rule=${robotsTxt.includes('Disallow: /api\n')}, up-rule=${robotsTxt.includes('Disallow: /up')}, old-rule=${robotsTxt.includes('Disallow: /api/')}, cf=${robotsRes.headers.get('cf-cache-status') || 'n/a'}, age=${robotsRes.headers.get('age') || '0'}), sitemap=${sitemapRes.status}, ads=${adsRes.status}`
     );
   } catch (e) {
     record('Feeds Verification', false, e.message);
@@ -156,7 +156,7 @@ async function run() {
     const res = await fetch(`${TARGET_DOMAIN}/`, { method: 'HEAD', headers: NO_CACHE });
     const h = res.headers;
     const ctOptions = (h.get('x-content-type-options') || '').toLowerCase();
-    const frameOptions = (h.get('x-frame-options') || '').toUpperCase();
+    const frameOptions = (h.get('x-frame-options') || '').toLowerCase();
     const csp = h.get('content-security-policy') || '';
     const permPolicy = h.get('permissions-policy') || '';
     const hsts = h.get('strict-transport-security') || '';
