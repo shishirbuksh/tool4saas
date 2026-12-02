@@ -84,16 +84,36 @@ fi
 ADSENSE_CLIENT="$(read_env ADSENSE_CLIENT)"
 GA_ID="$(read_env GA_ID)"
 
+# A placeholder is worse than an empty value: it overrides the safe defaults in
+# config/site.php and ships a broken ads.txt plus a GA tag that never loads.
+is_placeholder() {
+  case "$1" in
+    *XXXX* | *xxxx* | *your[-_]* | *changeme* | *placeholder*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 case "$ADSENSE_CLIENT" in
-  ca-pub-*[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*) pass "ADSENSE_CLIENT configured" ;;
   "") warn "ADSENSE_CLIENT is empty — ads.txt falls back to the config default" ;;
-  *) warn "ADSENSE_CLIENT does not look like a real publisher ID ('${ADSENSE_CLIENT}')" ;;
+  ca-pub-[0-9][0-9][0-9]*) pass "ADSENSE_CLIENT configured" ;;
+  *)
+    if is_placeholder "$ADSENSE_CLIENT"; then
+      fail "ADSENSE_CLIENT is a placeholder ('${ADSENSE_CLIENT}') — set the real ca-pub-… ID or leave it empty"
+    else
+      warn "ADSENSE_CLIENT does not look like a real publisher ID ('${ADSENSE_CLIENT}')"
+    fi
+    ;;
 esac
 
-if [ -n "$GA_ID" ]; then
-  pass "GA_ID configured (${GA_ID})"
-else
+if [ -z "$GA_ID" ]; then
   warn "GA_ID is empty — analytics is disabled"
+elif is_placeholder "$GA_ID"; then
+  fail "GA_ID is a placeholder ('${GA_ID}') — set the real G-… measurement ID or leave it empty"
+else
+  case "$GA_ID" in
+    G-[A-Z0-9]*) pass "GA_ID configured (${GA_ID})" ;;
+    *) warn "GA_ID does not look like a GA4 measurement ID ('${GA_ID}')" ;;
+  esac
 fi
 
 if [ -n "$(read_env FUNDING_CHOICES_ID)" ]; then
