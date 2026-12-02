@@ -53,22 +53,68 @@ diff -rq "$APP_DIR/public/build" /tmp/app-audit/public/build | head -50
 
 ## 4. Deploy
 
+The safe path is `deploy/deploy-from-git.sh`: it fetches, proves HEAD matches
+the remote, runs preflight, deploys, purges Varnish and then runs the live
+verifier. A failed fetch aborts instead of silently leaving the old release up.
+
 ```bash
 cd "$APP_DIR"
-git pull --ff-only origin main
 
-# Fail-fast checks: PHP version/extensions, .env, APP_KEY, writable dirs,
-# build manifest, no Astro leftovers, no public/.env.
-bash deploy/preflight.sh
+# Run as the site user. PHP_BIN must be the interpreter the FPM pool runs
+# (check section 1); the script uses `sudo -n` only for reload/purge.
+PHP_BIN=/usr/bin/php8.5 bash deploy/deploy-from-git.sh "$APP_DIR"
+```
 
-bash deploy/cloudpanel-deploy.sh "$APP_DIR"
+Manual equivalent, if you need each step separately:
+
+```bash
+cd "$APP_DIR"
+git fetch --prune origin main
+git reset --hard origin/main
+git rev-parse HEAD          # must equal: git rev-parse origin/main
+
+PHP_BIN=/usr/bin/php8.5 bash deploy/preflight.sh
+PHP_BIN=/usr/bin/php8.5 bash deploy/cloudpanel-deploy.sh "$APP_DIR"
+
+sudo varnishadm 'ban req.url ~ ^/'
 sudo nginx -t && sudo systemctl reload nginx
 node deploy/verify-production-deployment.mjs
 ```
 
 The verification script exits non-zero on any failure, so it is safe to gate a
-deployment on it. `cloudpanel-deploy.sh` runs `preflight.sh` itself and aborts
-before touching caches if the server is not production-safe.
+deployment on it. It now fails when the served HTML references a different
+Vite bundle than `public/build/manifest.json`, when the title still shows an
+old tool count, when GA4/consent is missing, when `robots.txt` still has
+`Disallow: /api/`, or when a referenced asset 404s. `cloudpanel-deploy.sh`
+runs `preflight.sh` itself and reloads every running `php*-fpm` service (so a
+stale OPcache cannot keep serving the previous release).
+
+### 4.1 "I deployed but the site still shows the old version"
+
+Run the read-only diagnostic. It bypasses Cloudflare, prints the backend
+(port 8080) and Varnish (6081) responses, the effective nginx root, running
+FPM pools, OPcache timestamps, the build on disk and every other checkout:
+
+```bash
+cd "$APP_DIR"
+bash deploy/diagnose-live.sh "$APP_DIR"
+```
+
+Read it top-down:
+
+| Symptom in the output | Cause | Fix |
+| --- | --- | --- |
+| Backend title = old, `HEAD` ≠ `origin/main` | The checkout never moved | `git fetch --prune && git reset --hard origin/main` |
+| Backend title = old, `public/build` entry missing on disk | Build not deployed | `npm ci && npm run build` |
+| Backend title = new, Varnish title = old | Varnish cache | `sudo varnishadm 'ban req.url ~ ^/'` |
+| Backend + Varnish new, public old | Cloudflare edge cache | Cloudflare → Caching → Purge Everything |
+| Backend title = new, assets 404 | nginx root ≠ checkout path | compare `nginx -T` `root` with `readlink -f "$APP_DIR/public"` |
+| `/api` still 301s at 8080 | Old PHP code or stale OPcache | verify HEAD, then `sudo systemctl reload php*-fpm` |
+
+Three caches sit in front of PHP: **OPcache** (cleared by an FPM reload),
+**Varnish** (cleared by the ban above) and **Cloudflare** (cleared in the
+dashboard). A deploy can land perfectly and still look stale until all three
+are cleared.
 
 ## 5. Required nginx state (CloudPanel)
 

@@ -17,7 +17,12 @@ if [ ! -f "artisan" ]; then
     exit 1
 fi
 
+# Allow the caller to pin the interpreter (e.g. PHP_BIN=/usr/bin/php8.5).
+PHP_BIN="${PHP_BIN:-php}"
+COMPOSER_BIN="${COMPOSER_BIN:-composer}"
+
 echo "📁 Working directory: $TARGET_DIR"
+echo "🐘 PHP binary: $PHP_BIN ($("$PHP_BIN" -r 'echo PHP_VERSION;' 2>/dev/null || echo 'not runnable'))"
 
 # 1. Environment check
 echo "⚙️  [2/7] Verifying environment configuration..."
@@ -37,8 +42,8 @@ fi
 
 # 2. Composer dependencies (MUST run before any artisan commands)
 echo "📦 [3/8] Installing Composer production dependencies..."
-if command -v composer &> /dev/null; then
-    COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction
+if command -v "$COMPOSER_BIN" &> /dev/null; then
+    COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" "$(command -v "$COMPOSER_BIN")" install --no-dev --optimize-autoloader --no-interaction
 else
     echo "❌ Composer not found in PATH."
     exit 1
@@ -47,7 +52,7 @@ fi
 # Generate APP_KEY if empty
 if grep -q "APP_KEY=$" .env || grep -q "APP_KEY=\"\"" .env; then
     echo "🔑 Generating APP_KEY..."
-    php artisan key:generate --force
+    "$PHP_BIN" artisan key:generate --force
 fi
 
 # 3. Frontend assets (Vite) — always rebuild so `public/build` matches the code
@@ -83,18 +88,18 @@ bash deploy/preflight.sh
 
 # 5. Laravel Production Optimization Caches
 echo "⚡ [6/8] Warming production caches (config, routes, views)..."
-php artisan config:clear
-php artisan route:clear
-php artisan view:clear
+"$PHP_BIN" artisan config:clear
+"$PHP_BIN" artisan route:clear
+"$PHP_BIN" artisan view:clear
 
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+"$PHP_BIN" artisan config:cache
+"$PHP_BIN" artisan route:cache
+"$PHP_BIN" artisan view:cache
 
 # 5.5. Ensure static Open Graph PNGs are up to date
 if [ ! -f "public/og/home.png" ]; then
     echo "🖼️  Generating missing static Open Graph images..."
-    php artisan og:generate --force || true
+    "$PHP_BIN" artisan og:generate --force || true
 fi
 
 # 6. Purge Varnish cache (if active) so updated pages & assets serve immediately
@@ -104,17 +109,26 @@ fi
 
 # 7. IndexNow Instant Search Engine Notification
 echo "📡 [7/8] Submitting indexable sitemap URLs to IndexNow..."
-php artisan seo:indexnow || echo "⚠️  IndexNow ping skipped (non-critical network timeout)."
+"$PHP_BIN" artisan seo:indexnow || echo "⚠️  IndexNow ping skipped (non-critical network timeout)."
 
 # 8. Reload PHP-FPM
-echo "🔄 [8/8] Reloading PHP-FPM service..."
+# Reload every active PHP-FPM pool: the site may be served by a different
+# version than the one we ran artisan with, and a stale OPcache would keep
+# serving the previous release while the files on disk are already new.
+echo "🔄 [8/8] Reloading PHP-FPM service(s)..."
 if command -v systemctl &> /dev/null; then
-    for version in 8.3 8.2 8.4; do
-        if systemctl is-active --quiet "php${version}-fpm" 2>/dev/null; then
-            (sudo systemctl reload "php${version}-fpm" 2>/dev/null || systemctl reload "php${version}-fpm" 2>/dev/null || echo "ℹ️  PHP-FPM reload skipped (requires sudo or managed via CloudPanel UI).") && echo "✅ PHP-FPM service active."
-            break
+    RELOADED=0
+    for svc in $(systemctl list-units --type=service --state=running --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}'); do
+        if sudo -n systemctl reload "$svc" 2>/dev/null || systemctl reload "$svc" 2>/dev/null; then
+            echo "✅ Reloaded $svc"
+            RELOADED=$((RELOADED + 1))
+        else
+            echo "⚠️  Could not reload $svc (needs sudo) — run: sudo systemctl reload $svc"
         fi
     done
+    if [ "$RELOADED" -eq 0 ]; then
+        echo "ℹ️  No PHP-FPM service was reloaded. Reload it manually to clear OPcache."
+    fi
 fi
 
 echo "🎉 Deployment successfully completed! Tool4SaaS is live and optimized."

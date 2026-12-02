@@ -116,8 +116,32 @@ if [ -f public/build/manifest.json ]; then
   else
     fail "public/build/assets is empty — run: npm ci && npm run build"
   fi
+
+  # Catch the "git reset did not actually update public/build" failure mode:
+  # if the manifest references files that are not on disk, the server will
+  # serve an old bundle or 404 on every page.
+  MISSING_ASSETS=0
+  while IFS= read -r asset; do
+    [ -z "$asset" ] && continue
+    if [ ! -f "public/build/${asset}" ]; then
+      fail "Build manifest references missing asset: ${asset}"
+      MISSING_ASSETS=$((MISSING_ASSETS + 1))
+    fi
+  done < <(grep -o '"file"[[:space:]]*:[[:space:]]*"[^"]*"' public/build/manifest.json \
+    | sed -E 's/.*"([^"]*)"$/\1/' | sort -u)
+  [ "$MISSING_ASSETS" -eq 0 ] && pass "Every manifest asset exists on disk"
 else
   fail "public/build/manifest.json missing — run: npm ci && npm run build"
+fi
+
+# The checked-out tree must match the commit the deploy intended to ship.
+if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; then
+  HEAD_SHA="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+  if [ "$HEAD_SHA" = "unknown" ]; then
+    warn "Could not read git HEAD"
+  else
+    pass "Checked-out commit: ${HEAD_SHA}"
+  fi
 fi
 
 # --- Writable runtime directories -------------------------------------------

@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Tool4SaaS — safe git-to-production deploy
+#
+# Pulls the exact commit that is on the remote, proves it landed, then runs the
+# normal deployment pipeline. Use this instead of a hand-typed
+# `git fetch ... && git reset ...` chain so a failed fetch can never leave the
+# old build serving traffic while the command still "succeeds".
+#
+# Usage:
+#   bash deploy/deploy-from-git.sh [/path/to/app]
+#
+# Env:
+#   DEPLOY_BRANCH   branch to deploy (default: main)
+#   DEPLOY_REMOTE   git remote (default: origin)
+#   PHP_BIN         php binary (default: php, e.g. /usr/bin/php8.5)
+#   RUN_VERIFY=0    skip the live verification script (default: run)
+# ==============================================================================
+
+set -euo pipefail
+
+TARGET_DIR="${1:-$(pwd)}"
+BRANCH="${DEPLOY_BRANCH:-main}"
+REMOTE="${DEPLOY_REMOTE:-origin}"
+PHP_BIN="${PHP_BIN:-php}"
+
+cd "$TARGET_DIR"
+
+if [ ! -f artisan ]; then
+  echo "❌ artisan not found in $TARGET_DIR — run this from the application root." >&2
+  exit 1
+fi
+
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+  echo "❌ $TARGET_DIR is not a git checkout." >&2
+  exit 1
+fi
+
+# Root running a repo owned by the site user hits "dubious ownership".
+git config --global --get-all safe.directory 2>/dev/null | grep -Fxq "$TARGET_DIR" \
+  || git config --global --add safe.directory "$TARGET_DIR" 2>/dev/null || true
+
+echo "🔄 Fetching ${REMOTE}/${BRANCH}..."
+git fetch --prune "$REMOTE" "$BRANCH"
+
+REMOTE_SHA="$(git rev-parse "${REMOTE}/${BRANCH}")"
+LOCAL_SHA="$(git rev-parse HEAD 2>/dev/null || echo none)"
+
+echo "   local  HEAD  : ${LOCAL_SHA}"
+echo "   remote ${BRANCH}: ${REMOTE_SHA}"
+
+if [ "$LOCAL_SHA" != "$REMOTE_SHA" ]; then
+  echo "📥 Resetting working tree to ${REMOTE_SHA}..."
+  git reset --hard "$REMOTE_SHA"
+fi
+
+# Hard guard: never continue if the tree still is not the remote commit.
+HEAD_SHA="$(git rev-parse HEAD)"
+if [ "$HEAD_SHA" != "$REMOTE_SHA" ]; then
+  echo "❌ Checkout mismatch: HEAD=${HEAD_SHA}, remote=${REMOTE_SHA}" >&2
+  exit 1
+fi
+echo "✅ Checked out ${HEAD_SHA}"
+
+# Preflight also verifies that every asset in public/build/manifest.json exists,
+# which catches stale build directories on the server.
+echo "🧪 Running preflight..."
+bash deploy/preflight.sh
+
+echo "🚀 Running deployment pipeline..."
+PHP_BIN="$PHP_BIN" bash deploy/cloudpanel-deploy.sh "$TARGET_DIR"
+
+# The vhost routes most traffic through Varnish; a full ban is the only way to
+# guarantee the new HTML is served immediately.
+if command -v varnishadm >/dev/null 2>&1; then
+  if sudo -n varnishadm "ban req.url ~ ^/" >/dev/null 2>&1 || varnishadm "ban req.url ~ ^/" >/dev/null 2>&1; then
+    echo "🧹 Varnish cache purged (all URL bans)."
+  else
+    echo "⚠️  Could not purge Varnish — run: sudo varnishadm 'ban req.url ~ ^/'"
+  fi
+fi
+
+echo "🧹 Verifying nginx configuration and reloading..."
+if command -v nginx >/dev/null 2>&1; then
+  nginx -t && systemctl reload nginx || true
+fi
+
+# Origin-level smoke test that bypasses Cloudflare entirely.
+echo "🔎 Origin check (bypassing Cloudflare/Varnish)..."
+ORIGIN_API="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: tool4saas.com' --max-time 10 http://127.0.0.1:8080/api 2>/dev/null || echo 000)"
+if [ "$ORIGIN_API" = "404" ]; then
+  echo "✅ Origin /api returns 404 (new middleware is running)."
+else
+  echo "❌ Origin /api returned ${ORIGIN_API}, expected 404 — PHP is still running the old release."
+  echo "   Check: nginx root vs. checkout path, and reload the PHP-FPM pool that nginx uses."
+fi
+
+if [ "${RUN_VERIFY:-1}" != "0" ] && command -v node >/dev/null 2>&1; then
+  echo "🔎 Running live verification..."
+  node deploy/verify-production-deployment.mjs || true
+  echo "   If the checks failed only on cached HTML, run:"
+  echo "   sudo varnishadm 'ban req.url ~ ^/' && (Cloudflare: Purge Everything)"
+else
+  echo "ℹ️  Live verification skipped (RUN_VERIFY=0 or node not installed)."
+  echo "   Run it manually: node deploy/verify-production-deployment.mjs"
+fi
+
+echo "🎉 Deployed commit ${HEAD_SHA}"

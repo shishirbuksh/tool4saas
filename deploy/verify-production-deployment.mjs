@@ -1,4 +1,31 @@
+import { readFileSync } from 'node:fs';
+
 const TARGET_DOMAIN = (process.env.TARGET_DOMAIN || 'https://tool4saas.com').replace(/\/+$/, '');
+const EXPECTED_TOOL_COUNT = process.env.EXPECTED_TOOL_COUNT || '137';
+// Ask intermediaries to revalidate. Cloudflare may still serve a cached copy,
+// which is exactly what the build-consistency checks below are meant to catch.
+const NO_CACHE = { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' };
+
+function envValue(key) {
+  try {
+    const env = readFileSync(new URL('../.env', import.meta.url), 'utf8');
+    const match = env.match(new RegExp(`^${key}\\s*=\\s*(.*)$`, 'm'));
+    return match ? match[1].trim().replace(/^["']|["']$/g, '') : '';
+  } catch {
+    return '';
+  }
+}
+
+function expectedBuildAssets() {
+  try {
+    const manifest = JSON.parse(readFileSync(new URL('../public/build/manifest.json', import.meta.url), 'utf8'));
+    return ['resources/js/app.js', 'resources/css/app.css']
+      .map((key) => manifest[key]?.file)
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 console.log('====================================================================');
 console.log(' Tool4SaaS Production Post-Deployment Verification Suite');
@@ -13,42 +40,120 @@ function record(name, pass, evidence) {
   console.log(`${badge} ${name}: ${evidence}`);
 }
 
+const referencedAssets = (html) => [
+  ...new Set([...html.matchAll(/\/build\/(assets\/[A-Za-z0-9_.-]+\.(?:js|css|mjs))/g)].map((m) => m[1])),
+];
+
 async function run() {
   // 1. Homepage HTTP 200, canonical & SEO verification
+  const requiredAssets = expectedBuildAssets();
+  let homepageHtml = '';
+
   try {
-    const res = await fetch(`${TARGET_DOMAIN}/`, { redirect: 'manual' });
+    const res = await fetch(`${TARGET_DOMAIN}/`, { redirect: 'manual', headers: NO_CACHE });
     const text = await res.text();
+    homepageHtml = text;
     const is200 = res.status === 200;
-    const hasCanonical = text.includes('rel="canonical"') && text.includes('href="https://tool4saas.com/"');
+    const hasCanonical = text.includes('rel="canonical"') && text.includes(`href="${TARGET_DOMAIN}/"`);
     const hasHero = text.includes('Tool4SaaS') && text.includes('<h1');
     record('Homepage HTTP 200 & Canonical', is200 && hasCanonical && hasHero, `Status: ${res.status}, Canonical: ${hasCanonical}`);
+
+    // The HTML must reference the exact bundle that is in public/build on this
+    // server. A mismatch means the deploy did not land (or a cache is serving
+    // the previous release).
+    if (requiredAssets.length > 0) {
+      const live = referencedAssets(text);
+      const missing = requiredAssets.filter((asset) => !live.includes(asset));
+      record(
+        'Homepage references the deployed Vite build',
+        missing.length === 0,
+        missing.length
+          ? `STALE BUILD — expected ${missing.join(', ')}, HTML has ${live.join(', ') || 'no build refs'}`
+          : requiredAssets.join(', ')
+      );
+    }
+
+    const title = (text.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+    record(
+      'Homepage title matches the tool count',
+      title.includes(`${EXPECTED_TOOL_COUNT} Free`),
+      `Title: "${title}" (expected "${EXPECTED_TOOL_COUNT} Free")`
+    );
+
+    record(
+      'Consent banner is present',
+      text.includes('consentBanner'),
+      text.includes('consentBanner') ? 'consentBanner component rendered' : 'consent banner missing — old build'
+    );
+
+    const gaId = envValue('GA_ID');
+    if (gaId) {
+      record(
+        'GA4 with Consent Mode is present',
+        text.includes('googletagmanager.com/gtag/js') && text.includes(gaId),
+        `GA_ID ${gaId}: gtag=${text.includes('googletagmanager.com/gtag/js')}`
+      );
+    }
+
+    const adsense = envValue('ADSENSE_CLIENT');
+    if (adsense) {
+      record(
+        'AdSense loader is present',
+        text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js') && text.includes(adsense),
+        `ADSENSE_CLIENT ${adsense}`
+      );
+    }
   } catch (e) {
     record('Homepage HTTP 200 & Canonical', false, e.message);
+  }
+
+  // 1b. Every asset referenced by the homepage must exist on origin. A 404 here
+  // is the clearest proof that the served HTML and public/build disagree.
+  if (homepageHtml) {
+    for (const asset of referencedAssets(homepageHtml)) {
+      try {
+        const r = await fetch(`${TARGET_DOMAIN}/build/${asset}`, { method: 'HEAD', headers: NO_CACHE });
+        record(`Asset ${asset}`, r.status === 200, `Status: ${r.status}`);
+      } catch (e) {
+        record(`Asset ${asset}`, false, e.message);
+      }
+    }
   }
 
   // 2. Robots.txt, Sitemap.xml, ads.txt verification
   try {
     const [robotsRes, sitemapRes, adsRes] = await Promise.all([
-      fetch(`${TARGET_DOMAIN}/robots.txt`),
-      fetch(`${TARGET_DOMAIN}/sitemap.xml`),
-      fetch(`${TARGET_DOMAIN}/ads.txt`),
+      fetch(`${TARGET_DOMAIN}/robots.txt`, { headers: NO_CACHE }),
+      fetch(`${TARGET_DOMAIN}/sitemap.xml`, { headers: NO_CACHE }),
+      fetch(`${TARGET_DOMAIN}/ads.txt`, { headers: NO_CACHE }),
     ]);
     const [robotsTxt, sitemapXml, adsTxt] = await Promise.all([
       robotsRes.text(),
       sitemapRes.text(),
       adsRes.text(),
     ]);
-    const robotsOk = robotsRes.status === 200 && robotsTxt.includes('Sitemap: https://tool4saas.com/sitemap.xml');
-    const sitemapOk = sitemapRes.status === 200 && sitemapXml.includes('<urlset') && sitemapXml.includes('<loc>https://tool4saas.com/</loc>');
-    const adsOk = adsRes.status === 200 && adsTxt.includes('pub-6310719489589992');
-    record('Feeds (robots.txt, sitemap.xml, ads.txt)', robotsOk && sitemapOk && adsOk, `robots=${robotsRes.status}, sitemap=${sitemapRes.status}, ads=${adsRes.status}`);
+    const robotsOk =
+      robotsRes.status === 200 &&
+      robotsTxt.includes(`Sitemap: ${TARGET_DOMAIN}/sitemap.xml`) &&
+      robotsTxt.includes('Disallow: /api\n') &&
+      robotsTxt.includes('Disallow: /up') &&
+      !robotsTxt.includes('Disallow: /api/');
+    const sitemapOk =
+      sitemapRes.status === 200 && sitemapXml.includes('<urlset') && sitemapXml.includes(`<loc>${TARGET_DOMAIN}/</loc>`);
+    const publisher = envValue('ADSENSE_CLIENT') || 'ca-pub-6310719489589992';
+    const adsOk = adsRes.status === 200 && adsTxt.includes(publisher.replace('ca-', ''));
+    record(
+      'Feeds (robots.txt, sitemap.xml, ads.txt)',
+      robotsOk && sitemapOk && adsOk,
+      `robots=${robotsRes.status} (api-rule=${robotsTxt.includes('Disallow: /api\n')}, up-rule=${robotsTxt.includes('Disallow: /up')}, old-rule=${robotsTxt.includes('Disallow: /api/')}), sitemap=${sitemapRes.status}, ads=${adsRes.status}`
+    );
   } catch (e) {
     record('Feeds Verification', false, e.message);
   }
 
   // 3. Security Headers Verification
   try {
-    const res = await fetch(`${TARGET_DOMAIN}/`, { method: 'HEAD' });
+    const res = await fetch(`${TARGET_DOMAIN}/`, { method: 'HEAD', headers: NO_CACHE });
     const h = res.headers;
     const ctOptions = (h.get('x-content-type-options') || '').toLowerCase();
     const frameOptions = (h.get('x-frame-options') || '').toUpperCase();
@@ -93,7 +198,7 @@ async function run() {
 
   for (const r of redirects) {
     try {
-      const res = await fetch(`${TARGET_DOMAIN}${r.path}`, { redirect: 'manual' });
+      const res = await fetch(`${TARGET_DOMAIN}${r.path}`, { redirect: 'manual', headers: NO_CACHE });
       const loc = res.headers.get('location') || '';
       const pass = res.status === r.status && (r.expected === null || loc.endsWith(r.expected));
       record(`${r.status} Check ${r.path}`, pass, `Status: ${res.status}${loc ? `, Location: "${loc}"` : ''}`);
@@ -105,7 +210,7 @@ async function run() {
   // 5. API must never enter a redirect loop (/api <-> /api/)
   for (const apiPath of ['/api', '/api/']) {
     try {
-      const res = await fetch(`${TARGET_DOMAIN}${apiPath}`, { redirect: 'manual' });
+      const res = await fetch(`${TARGET_DOMAIN}${apiPath}`, { redirect: 'manual', headers: NO_CACHE });
       const loc = res.headers.get('location') || '';
       record(
         `API ${apiPath} is not a redirect loop`,
@@ -119,7 +224,7 @@ async function run() {
 
   // 6. Varnish Bypass Verification (/contact + /api/ssl-check)
   try {
-    const contactRes = await fetch(`${TARGET_DOMAIN}/contact`, { redirect: 'manual' });
+    const contactRes = await fetch(`${TARGET_DOMAIN}/contact`, { redirect: 'manual', headers: NO_CACHE });
     const contactOk = contactRes.status === 200 && (contactRes.headers.get('cache-control') || '').includes('no-store');
     record('/contact Varnish Bypass (no-store)', contactOk, `Status: ${contactRes.status}, Cache-Control: "${contactRes.headers.get('cache-control')}"`);
   } catch (e) {
