@@ -56,6 +56,11 @@ Route::withoutMiddleware(StatelessRouteMiddleware::EXCLUDE_SESSION)->group(funct
     Route::get('/', HomeController::class)->name('home');
 
     // 4. Static Informational Pages & Utility Hubs
+    // `/tools` is a common inbound guess but there is no such index; the
+    // category hubs and the homepage directory are the real entry points.
+    // Redirect permanently instead of letting the wildcard tool route 404.
+    Route::redirect('/tools', '/', 301);
+
     Route::view('/about', 'pages.about')->name('about');
     Route::view('/privacy', 'pages.privacy')->name('privacy');
     Route::view('/terms', 'pages.terms')->name('terms');

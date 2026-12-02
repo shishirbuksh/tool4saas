@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "php ./vendor/bin/pest"
+    "test": "php ./vendor/bin/pest",
+    "audit:links": "node deploy/audit-internal-links.mjs",
+    "audit:client": "node deploy/audit-client.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
@@ -21,6 +23,7 @@
     "alpinejs": "^3.14.9",
     "daisyui": "^5.7.50",
     "laravel-vite-plugin": "^3.2.1",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "^4.3.3",
     "vite": "^8.3.5"
   }

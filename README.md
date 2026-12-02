@@ -131,6 +131,12 @@ sudo bash deploy/patch-cloudpanel-vhost.sh
 
 # Post-deploy verification (exits non-zero on a stale build or old headers)
 node deploy/verify-production-deployment.mjs
+
+# Whole-site link crawl (sitemap + homepage links) — fails on any non-200
+node deploy/audit-internal-links.mjs
+
+# Headless-Chrome audit: JS exceptions, CSP violations, Alpine boot, 4xx assets
+node deploy/audit-client.mjs
 ```
 
 ---

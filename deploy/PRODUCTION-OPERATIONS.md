@@ -79,6 +79,13 @@ PHP_BIN=/usr/bin/php8.5 bash deploy/cloudpanel-deploy.sh "$APP_DIR"
 sudo varnishadm 'ban req.url ~ ^/'
 sudo nginx -t && sudo systemctl reload nginx
 node deploy/verify-production-deployment.mjs
+
+# Whole-site link crawl: sitemap + every internal link on the homepage.
+node deploy/audit-internal-links.mjs
+
+# Headless-Chrome audit: JS exceptions, CSP violations, Alpine boot, 4xx assets.
+# Needs Chrome/Edge on the machine running it; uses playwright-core (dev dep).
+node deploy/audit-client.mjs
 ```
 
 The verification script exits non-zero on any failure, so it is safe to gate a

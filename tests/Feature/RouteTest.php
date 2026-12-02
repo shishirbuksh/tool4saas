@@ -142,6 +142,16 @@ final class RouteTest extends TestCase
             ->and($response->headers->get('Location'))->toBe(url('/percentage-calculator'));
     }
 
+    public function test_tools_hub_redirects_to_home_instead_of_404(): void
+    {
+        // `/tools` has no index page; the wildcard tool route used to answer 404.
+        // A trailing slash is canonicalised by HandleLegacyRedirects (covered by
+        // test_legacy_301_redirects) and then lands on this same permanent 301.
+        $response = $this->get('/tools');
+        $response->assertStatus(301);
+        $response->assertRedirect('/');
+    }
+
     public function test_security_headers_present(): void
     {
         $response = $this->get('/');
