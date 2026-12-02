@@ -9,6 +9,10 @@ set -u
 
 cd "$(dirname "$0")/.." || exit 1
 
+# Honour the caller's interpreter (deploy scripts export PHP_BIN) so preflight
+# validates the exact PHP build the site runs on, not whatever is first in PATH.
+PHP_BIN="${PHP_BIN:-php}"
+
 PASS=0
 WARN=0
 FAIL=0
@@ -27,15 +31,15 @@ echo " Tool4SaaS production preflight — $(pwd)"
 echo "=============================================================="
 
 # --- PHP runtime -------------------------------------------------------------
-PHP_VERSION="$(php -r 'echo PHP_VERSION;' 2>/dev/null || echo "0")"
-if php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' 2>/dev/null; then
-  pass "PHP >= 8.3 (found ${PHP_VERSION})"
+PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;' 2>/dev/null || echo "0")"
+if "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' 2>/dev/null; then
+  pass "PHP >= 8.3 (found ${PHP_VERSION} via ${PHP_BIN})"
 else
-  fail "PHP 8.3+ required (found ${PHP_VERSION})"
+  fail "PHP 8.3+ required (found ${PHP_VERSION} via ${PHP_BIN})"
 fi
 
 for ext in mbstring openssl curl xml gd intl zip fileinfo json tokenizer ctype; do
-  if [ "$(php -r "echo extension_loaded('${ext}') ? '1' : '0';" 2>/dev/null)" = "1" ]; then
+  if [ "$("$PHP_BIN" -r "echo extension_loaded('${ext}') ? '1' : '0';" 2>/dev/null)" = "1" ]; then
     pass "PHP extension: ${ext}"
   else
     fail "Missing PHP extension: ${ext}"

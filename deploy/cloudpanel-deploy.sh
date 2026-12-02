@@ -20,6 +20,7 @@ fi
 # Allow the caller to pin the interpreter (e.g. PHP_BIN=/usr/bin/php8.5).
 PHP_BIN="${PHP_BIN:-php}"
 COMPOSER_BIN="${COMPOSER_BIN:-composer}"
+export PHP_BIN
 
 echo "📁 Working directory: $TARGET_DIR"
 echo "🐘 PHP binary: $PHP_BIN ($("$PHP_BIN" -r 'echo PHP_VERSION;' 2>/dev/null || echo 'not runnable'))"

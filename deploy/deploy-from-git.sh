@@ -23,6 +23,7 @@ TARGET_DIR="${1:-$(pwd)}"
 BRANCH="${DEPLOY_BRANCH:-main}"
 REMOTE="${DEPLOY_REMOTE:-origin}"
 PHP_BIN="${PHP_BIN:-php}"
+export PHP_BIN
 
 cd "$TARGET_DIR"
 
