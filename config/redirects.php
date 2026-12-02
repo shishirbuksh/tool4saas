@@ -6,6 +6,11 @@ return [
     '/index.html' => '/',
     '/index.php' => '/',
     '/index' => '/',
+    // Common inbound guess: there is no /tools index page. The homepage
+    // directory and the category hubs are the real entry points. Mapped here
+    // (not in routes) so HandleLegacyRedirects resolves `/tools` and `/tools/`
+    // in a single permanent hop.
+    '/tools' => '/',
     '/es' => '/',
     '/fr' => '/',
     '/es/blog/qr-code-generator-guide/qr-code-size-print-guide' => '/blog/qr-code-generator-guide/qr-code-size-print-guide',

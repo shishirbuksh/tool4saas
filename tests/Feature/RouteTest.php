@@ -144,10 +144,14 @@ final class RouteTest extends TestCase
 
     public function test_tools_hub_redirects_to_home_instead_of_404(): void
     {
-        // `/tools` has no index page; the wildcard tool route used to answer 404.
-        // A trailing slash is canonicalised by HandleLegacyRedirects (covered by
-        // test_legacy_301_redirects) and then lands on this same permanent 301.
+        // `/tools` has no index page; the wildcard tool route used to answer
+        // 404. config/redirects.php maps it to `/`, and the trailing-slash
+        // normaliser runs first, so both variants resolve in a single 301.
         $response = $this->get('/tools');
+        $response->assertStatus(301);
+        $response->assertRedirect('/');
+
+        $response = $this->get('/tools/');
         $response->assertStatus(301);
         $response->assertRedirect('/');
     }
