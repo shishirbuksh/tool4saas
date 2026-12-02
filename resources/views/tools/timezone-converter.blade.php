@@ -1,7 +1,12 @@
 <x-tool-paper x-data="{
-    dt: new Date().toISOString().slice(0, 16),
-    fromTz: 'America/New_York',
+    dt: '',
+    fromTz: 'UTC',
     toTz: 'Europe/London',
+    zones: [
+        'UTC', 'America/Los_Angeles', 'America/New_York', 'America/Chicago',
+        'Europe/London', 'Europe/Berlin', 'Asia/Dubai', 'Asia/Kolkata',
+        'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney'
+    ],
     cities: [
         { name: 'UTC / GMT', tz: 'UTC' },
         { name: 'San Francisco (PST)', tz: 'America/Los_Angeles' },
@@ -14,10 +19,27 @@
         { name: 'Tokyo (JST)', tz: 'Asia/Tokyo' },
         { name: 'Sydney (AEST)', tz: 'Australia/Sydney' }
     ],
+    init() {
+        // Default the source zone to the visitor's own zone when it is one of
+        // the supported options, so a Tokyo visitor is not silently shown a
+        // New York -> London conversion.
+        const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (this.zones.includes(detected)) this.fromTz = detected;
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('from') && this.zones.includes(params.get('from'))) this.fromTz = params.get('from');
+        if (params.has('to') && this.zones.includes(params.get('to'))) this.toTz = params.get('to');
+        if (params.has('dt')) this.dt = params.get('dt');
+
+        if (!this.dt) this.dt = T4SDate.nowInZone(this.fromTz);
+    },
     formatCityTime(tz) {
         if (!this.dt) return '—';
+        // `new Date(dt)` would interpret the wall clock in the browser's zone
+        // and ignore the Source Timezone dropdown entirely.
+        const date = T4SDate.zonedToInstant(this.dt, this.fromTz);
+        if (!date) return '—';
         try {
-            const date = new Date(this.dt);
             return new Intl.DateTimeFormat('en-US', {
                 timeZone: tz,
                 weekday: 'short',
@@ -32,9 +54,7 @@
         }
     },
     useNow() {
-        const now = new Date();
-        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-        this.dt = now.toISOString().slice(0, 16);
+        this.dt = T4SDate.nowInZone(this.fromTz);
     }
 }">
     <div class="space-y-6">

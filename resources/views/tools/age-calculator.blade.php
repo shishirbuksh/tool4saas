@@ -1,6 +1,6 @@
 <x-tool-paper x-data="{
     birthDate: '1995-06-15',
-    targetDate: new Date().toISOString().slice(0, 10),
+    targetDate: T4SDate.today(),
     years: 0,
     months: 0,
     days: 0,
@@ -11,7 +11,7 @@
     calculate() {
         if (!this.birthDate) return;
         const b = new Date(this.birthDate + 'T00:00:00');
-        const t = new Date((this.targetDate || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
+        const t = new Date((this.targetDate || T4SDate.today()) + 'T00:00:00');
         if (isNaN(b.getTime()) || isNaN(t.getTime())) return;
 
         let y = t.getFullYear() - b.getFullYear();
@@ -33,8 +33,7 @@
         this.months = Math.max(0, m);
         this.days = Math.max(0, d);
 
-        const diffMs = t.getTime() - b.getTime();
-        this.totalDays = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+        this.totalDays = Math.max(0, T4SDate.daysBetween(b, t));
         this.totalWeeks = Math.floor(this.totalDays / 7);
         this.totalHours = this.totalDays * 24;
 
@@ -43,7 +42,7 @@
         if (nextBday < t) {
             nextBday = new Date(t.getFullYear() + 1, b.getMonth(), b.getDate());
         }
-        this.nextBirthdayDays = Math.ceil((nextBday.getTime() - t.getTime()) / (1000 * 60 * 60 * 24));
+        this.nextBirthdayDays = T4SDate.daysBetween(t, nextBday);
     },
     init() {
         const params = new URLSearchParams(window.location.search);

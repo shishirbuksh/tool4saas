@@ -5,7 +5,7 @@
         inputTs: Math.floor(Date.now() / 1000).toString(),
         outputDateUtc: '',
         outputDateLocal: '',
-        inputDateStr: new Date().toISOString().slice(0, 16),
+        inputDateStr: T4SDate.nowInput(),
         outputConvertedTs: '',
         init() {
             this.timer = setInterval(() => {

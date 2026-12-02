@@ -137,6 +137,9 @@ node deploy/audit-internal-links.mjs
 
 # Headless-Chrome audit: JS exceptions, CSP violations, Alpine boot, 4xx assets
 node deploy/audit-client.mjs
+
+# Global audience audit: date/timezone correctness under non-UTC browser zones
+node deploy/audit-global.mjs
 ```
 
 ---

@@ -1,5 +1,5 @@
 <x-card class="p-6 md:p-8" x-data="{
-    lastDate: new Date().toISOString().split('T')[0],
+    lastDate: T4SDate.today(),
     cycleDays: 28,
     init() {
         const params = new URLSearchParams(window.location.search);
@@ -14,22 +14,25 @@
     },
     get nextPeriod() {
         if (!this.lastDate) return '—';
-        const d = new Date(this.lastDate);
+        const d = T4SDate.parseDate(this.lastDate);
+        if (!d) return '—';
         d.setDate(d.getDate() + (parseInt(this.cycleDays) || 28));
         return this.formatDate(d);
     },
     get ovulationDate() {
         if (!this.lastDate) return '—';
-        const d = new Date(this.lastDate);
+        const d = T4SDate.parseDate(this.lastDate);
+        if (!d) return '—';
         // Ovulation typically occurs 14 days before next period
         d.setDate(d.getDate() + (parseInt(this.cycleDays) || 28) - 14);
         return this.formatDate(d);
     },
     get fertileWindow() {
         if (!this.lastDate) return '—';
-        const d1 = new Date(this.lastDate);
+        const d1 = T4SDate.parseDate(this.lastDate);
+        const d2 = T4SDate.parseDate(this.lastDate);
+        if (!d1 || !d2) return '—';
         d1.setDate(d1.getDate() + (parseInt(this.cycleDays) || 28) - 18);
-        const d2 = new Date(this.lastDate);
         d2.setDate(d2.getDate() + (parseInt(this.cycleDays) || 28) - 12);
         return this.formatDate(d1) + ' – ' + this.formatDate(d2);
     }

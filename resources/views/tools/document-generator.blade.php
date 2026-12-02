@@ -2,7 +2,7 @@
     title: 'OFFICIAL DOCUMENT',
     company: 'Tool4SaaS Inc.',
     recipient: 'Valued Client',
-    date: new Date().toISOString().split('T')[0],
+    date: T4SDate.today(),
     body: 'This document certifies that all client computations were executed with zero data storage and maximum privacy.',
     printDoc() {
         window.print();

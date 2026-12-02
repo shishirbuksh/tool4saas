@@ -8,7 +8,8 @@
     "build": "vite build",
     "test": "php ./vendor/bin/pest",
     "audit:links": "node deploy/audit-internal-links.mjs",
-    "audit:client": "node deploy/audit-client.mjs"
+    "audit:client": "node deploy/audit-client.mjs",
+    "audit:global": "node deploy/audit-global.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

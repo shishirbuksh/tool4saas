@@ -1,18 +1,20 @@
 <x-card class="p-6 md:p-8" x-data="{
-    lmp: new Date().toISOString().split('T')[0],
+    lmp: T4SDate.today(),
     cycle: 28,
     get dueDate() {
         if (!this.lmp) return '—';
-        const d = new Date(this.lmp);
+        const d = T4SDate.parseDate(this.lmp);
+        if (!d) return '—';
         const cycleAdj = (parseInt(this.cycle) || 28) - 28;
         d.setDate(d.getDate() + 280 + cycleAdj);
         return d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     },
     get weeksPregnant() {
         if (!this.lmp) return '0w 0d';
-        const start = new Date(this.lmp);
-        const today = new Date();
-        const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+        const start = T4SDate.parseDate(this.lmp);
+        const today = T4SDate.parseDate(T4SDate.today());
+        if (!start || !today) return '0w 0d';
+        const diffDays = T4SDate.daysBetween(start, today);
         if (diffDays < 0) return 'LMP in future';
         const w = Math.floor(diffDays / 7);
         const days = diffDays % 7;
@@ -20,11 +22,12 @@
     },
     get daysRemaining() {
         if (!this.lmp) return 0;
-        const d = new Date(this.lmp);
+        const d = T4SDate.parseDate(this.lmp);
+        const today = T4SDate.parseDate(T4SDate.today());
+        if (!d || !today) return 0;
         const cycleAdj = (parseInt(this.cycle) || 28) - 28;
         d.setDate(d.getDate() + 280 + cycleAdj);
-        const today = new Date();
-        const diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+        const diff = T4SDate.daysBetween(today, d);
         return Math.max(0, diff);
     }
 }">

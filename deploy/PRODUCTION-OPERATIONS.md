@@ -86,6 +86,10 @@ node deploy/audit-internal-links.mjs
 # Headless-Chrome audit: JS exceptions, CSP violations, Alpine boot, 4xx assets.
 # Needs Chrome/Edge on the machine running it; uses playwright-core (dev dep).
 node deploy/audit-client.mjs
+
+# Global audience audit: renders date/time tools under Tokyo, New York and
+# Berlin browser timezones and fails on any off-by-one calendar day.
+node deploy/audit-global.mjs
 ```
 
 The verification script exits non-zero on any failure, so it is safe to gate a

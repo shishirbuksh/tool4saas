@@ -1,7 +1,7 @@
 <x-tool-paper x-data="{
     mode: 'diff',
-    startDate: new Date().toISOString().split('T')[0],
-    endDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+    startDate: T4SDate.today(),
+    endDate: T4SDate.addDays(T4SDate.today(), 30),
     shiftDays: 30,
     shiftOp: 'add',
     init() {
@@ -19,9 +19,12 @@
     },
     get diffDays() {
         if (!this.startDate || !this.endDate) return 0;
-        const d1 = new Date(this.startDate);
-        const d2 = new Date(this.endDate);
-        const diff = Math.round((d2.getTime() - d1.getTime()) / 86400000);
+        // Date-only values must stay calendar dates; `new Date('2026-12-02')`
+        // is UTC midnight and lands on the previous day west of UTC.
+        const d1 = T4SDate.parseDate(this.startDate);
+        const d2 = T4SDate.parseDate(this.endDate);
+        if (!d1 || !d2) return 0;
+        const diff = T4SDate.daysBetween(d1, d2);
         return isNaN(diff) ? 0 : diff;
     },
     get diffWeeks() {
@@ -32,7 +35,8 @@
     },
     get shiftedDateString() {
         if (!this.startDate) return '';
-        const d = new Date(this.startDate);
+        const d = T4SDate.parseDate(this.startDate);
+        if (!d) return '';
         const days = (parseInt(this.shiftDays, 10) || 0) * (this.shiftOp === 'add' ? 1 : -1);
         d.setDate(d.getDate() + days);
         return d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });

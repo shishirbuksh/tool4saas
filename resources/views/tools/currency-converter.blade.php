@@ -1,20 +1,16 @@
+@php
+    $fx = app(\App\Services\ExchangeRateService::class)->payload();
+    $fxRates = json_encode($fx['rates'], JSON_THROW_ON_ERROR);
+    $fxUpdated = \Illuminate\Support\Carbon::parse($fx['updated'])->utc()->format('M j, Y');
+@endphp
+
 <x-tool-paper x-data="{
     amount: 1000,
     from: 'USD',
     to: 'EUR',
-    rates: {
-        USD: 1,
-        EUR: 0.92,
-        GBP: 0.79,
-        INR: 83.50,
-        JPY: 149.80,
-        CAD: 1.36,
-        AUD: 1.52,
-        CHF: 0.88,
-        CNY: 7.24,
-        SGD: 1.34,
-        AED: 3.67
-    },
+    rates: {{ $fxRates }},
+    fxUpdated: '{{ $fxUpdated }}',
+    fxLive: {{ $fx['live'] ? 'true' : 'false' }},
     currencies: [
         { code: 'USD', name: 'US Dollar', symbol: '$' },
         { code: 'EUR', name: 'Euro', symbol: '€' },
@@ -96,7 +92,14 @@
             <div class="text-3xl sm:text-5xl font-black text-primary my-2 font-display tabular-nums">
                 1 <span x-text="from"></span> = <span x-text="unitRate"></span> <span x-text="to"></span>
             </div>
-            <p class="text-xs text-[#868685] font-mono mt-1">Real mid-market benchmark rates with zero hidden markups or commission spread.</p>
+            <p class="text-xs text-[#868685] font-mono mt-1">
+                Indicative mid-market rate, updated <span x-text="fxUpdated"></span>.
+                Banks, cards and brokers add their own spread.
+            </p>
+            <p class="text-[10px] text-[#6d6f68] font-mono mt-2">
+                <span x-show="!fxLive" class="text-[#f0b46b]">Live feed unavailable — showing the last known reference rate. </span>
+                Source: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" class="underline hover:text-white">exchangerate-api.com</a>
+            </p>
         </div>
 
         {{-- Technical Comparison: Global Reserve Currencies Matrix --}}

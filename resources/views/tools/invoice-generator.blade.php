@@ -1,7 +1,7 @@
 <x-tool-paper x-data="{
     invoiceNumber: 'INV-2026-001',
-    invoiceDate: new Date().toISOString().slice(0, 10),
-    dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+    invoiceDate: T4SDate.today(),
+    dueDate: T4SDate.addDays(T4SDate.today(), 14),
     fromName: 'Acme Design Studio',
     fromEmail: 'billing@acmedesign.com',
     fromAddress: '100 Innovation Way, Suite 400\nSan Francisco, CA 94107',

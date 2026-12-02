@@ -2,6 +2,132 @@ import Alpine from "alpinejs";
 
 window.Alpine = Alpine;
 
+/**
+ * Local-date helpers.
+ *
+ * `new Date().toISOString()` and `new Date('YYYY-MM-DD')` are UTC-based. With a
+ * worldwide audience that is wrong twice over:
+ *
+ *   - "today" defaults show yesterday for the first hours of the day in
+ *     Asia/Australia and tomorrow for the last hours of the day in the
+ *     Americas;
+ *   - a date picked in a `<input type="date">` is parsed as UTC midnight, so
+ *     every derived date (due dates, next period, age) lands one day early
+ *     for every user west of UTC.
+ *
+ * These helpers keep date-only values as local calendar dates, and convert a
+ * wall-clock time in an explicit IANA zone to a real instant for the timezone
+ * converter.
+ */
+window.T4SDate = (() => {
+  const pad = (value) => String(value).padStart(2, "0");
+  const format = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+  const today = () => format(new Date());
+
+  const parseDate = (iso) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
+    if (!match) return null;
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Number.isNaN(date.getTime()) ? null : date;
+  };
+
+  const addDays = (iso, days) => {
+    const date = parseDate(iso);
+    if (!date) return "";
+    date.setDate(date.getDate() + (Number(days) || 0));
+    return format(date);
+  };
+
+  /**
+   * Whole calendar days between two dates, immune to daylight-saving shifts.
+   * Subtracting local midnights and dividing by 24h loses an hour twice a year,
+   * which used to knock a day off "weeks pregnant" and "days remaining".
+   */
+  const daysBetween = (from, to) => {
+    const start = from instanceof Date ? from : parseDate(from);
+    const end = to instanceof Date ? to : parseDate(to);
+    if (!start || !end) return 0;
+    const a = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+    const b = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+    return Math.round((b - a) / 86400000);
+  };
+
+  const nowInput = () => {
+    const now = new Date();
+    return `${format(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  };
+
+  /** Current wall-clock time in `timeZone`, as a `datetime-local` value. */
+  const nowInZone = (timeZone) => {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hour12: false,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+        .formatToParts(new Date())
+        .reduce((acc, part) => {
+          if (part.type !== "literal") acc[part.type] = part.value;
+          return acc;
+        }, {});
+      return `${parts.year}-${parts.month}-${parts.day}T${String(Number(parts.hour) % 24).padStart(2, "0")}:${parts.minute}`;
+    } catch (error) {
+      return nowInput();
+    }
+  };
+
+  /**
+   * Turn a `datetime-local` string that is meant to be read in `timeZone` into
+   * the matching UTC instant. Parsing it with `new Date(value)` would silently
+   * use the browser's zone instead, which is the bug this replaces.
+   */
+  const zonedToInstant = (localDateTime, timeZone) => {
+    const value = String(localDateTime || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return null;
+
+    const guess = new Date(`${value.length === 16 ? value : value.slice(0, 16)}:00Z`);
+    if (Number.isNaN(guess.getTime())) return null;
+
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hour12: false,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(guess)
+        .reduce((acc, part) => {
+          if (part.type !== "literal") acc[part.type] = part.value;
+          return acc;
+        }, {});
+
+      const asZoned = Date.UTC(
+        Number(parts.year),
+        Number(parts.month) - 1,
+        Number(parts.day),
+        Number(parts.hour) % 24,
+        Number(parts.minute),
+        Number(parts.second),
+      );
+
+      return new Date(guess.getTime() - (asZoned - guess.getTime()));
+    } catch (error) {
+      return guess;
+    }
+  };
+
+  return { pad, format, today, parseDate, addDays, daysBetween, nowInput, nowInZone, zonedToInstant };
+})();
+
 // Dynamic code-split loaders for tool-specific libraries
 window.loadQRCode = () => import("qrcode").then((m) => { window.QRCode = m.default || m; return window.QRCode; });
 window.loadJsBarcode = () => import("jsbarcode").then((m) => { window.JsBarcode = m.default || m; return window.JsBarcode; });

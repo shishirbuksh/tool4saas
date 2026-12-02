@@ -55,6 +55,30 @@
             <p>
                 Tool4SaaS operates on a local-first architecture without intrusive behavioral tracking scripts inside our tools. Standard web server error logs and aggregated search console metrics may be reviewed strictly to monitor uptime, resolve broken links, and maintain service reliability. We never sell or transmit personally identifiable information (PII).
             </p>
+
+            <h2 class="text-2xl font-bold text-base-content pt-6 border-t border-base-200">4. Third-Party Processors</h2>
+            <p>
+                Three providers process limited technical data so the site can load and stay free:
+            </p>
+            <ul class="list-disc pl-6 space-y-2">
+                <li><strong>Google Analytics 4</strong> — aggregated traffic statistics, with IP anonymisation enabled and Consent Mode v2 active.</li>
+                <li><strong>Google AdSense</strong> — advertising delivery and frequency capping. Visitors in the EEA, the UK and Switzerland must consent before personalized advertising cookies are used.</li>
+                <li><strong>Cloudflare</strong> — DNS, CDN and bot protection, which necessarily sees the IP address of every request.</li>
+            </ul>
+            <p>
+                Each provider processes data under its own privacy policy and its own safeguards for international transfers. We do not receive the content you type or upload into any tool.
+            </p>
+
+            <h2 id="your-rights" class="text-2xl font-bold text-base-content pt-6 border-t border-base-200">5. Your Rights (EEA, UK and California)</h2>
+            <p>
+                Depending on where you live, you may have the right to access, correct, delete, restrict or object to the processing of your personal data, to receive it in a portable format, and to withdraw consent at any time. You may also lodge a complaint with your local data protection authority in the EEA or the UK, or with the California Attorney General.
+            </p>
+            <p>
+                Our legal bases are <strong>consent</strong> for analytics and advertising cookies, and <strong>legitimate interests</strong> for security, abuse prevention and aggregate traffic measurement. We do not sell or share personal information as defined by the CCPA/CPRA, we do not build advertising profiles from tool inputs, and we do not process the content you enter into our tools at all.
+            </p>
+            <p>
+                To exercise any of these rights, use our <a href="{{ route('contact') }}" class="text-[#163300] dark:text-[#9fe870] hover:underline font-semibold">contact form</a>. We respond within 30 days. You can withdraw advertising consent at any time through the cookie banner or by clearing site data in your browser.
+            </p>
         </div>
     </div>
 </x-layouts.app>

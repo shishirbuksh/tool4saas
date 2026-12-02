@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "node_modules/jsbarcode/bin/JsBarcode.js": {
-    "file": "assets/JsBarcode-zpYOf2Ea.js",
+    "file": "assets/JsBarcode-CtXocaee.js",
     "name": "JsBarcode",
     "src": "node_modules/jsbarcode/bin/JsBarcode.js",
     "isDynamicEntry": true,
@@ -15,7 +15,7 @@
     ]
   },
   "node_modules/jsqr/dist/jsQR.js": {
-    "file": "assets/jsQR-B8OyfU9L.js",
+    "file": "assets/jsQR-DXZqVZuV.js",
     "name": "jsQR",
     "src": "node_modules/jsqr/dist/jsQR.js",
     "isDynamicEntry": true,
@@ -24,7 +24,7 @@
     ]
   },
   "node_modules/pdf-lib/es/index.js": {
-    "file": "assets/es-B-AOUl61.js",
+    "file": "assets/es-CRQXSwCG.js",
     "name": "es",
     "src": "node_modules/pdf-lib/es/index.js",
     "isDynamicEntry": true,
@@ -52,7 +52,7 @@
     ]
   },
   "node_modules/qrcode/lib/browser.js": {
-    "file": "assets/browser-Bo_lJxKS.js",
+    "file": "assets/browser-Dd4Bxr4t.js",
     "name": "browser",
     "src": "node_modules/qrcode/lib/browser.js",
     "isDynamicEntry": true,
@@ -61,7 +61,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-N3J6rsoY.css",
+    "file": "assets/app-DRKBgt8R.css",
     "name": "app",
     "names": [
       "app.css"
@@ -70,7 +70,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CPdoAZi5.js",
+    "file": "assets/app-BOPxSaom.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

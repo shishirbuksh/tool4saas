@@ -33,6 +33,7 @@ const PAGES = [
   '/image-compressor',
   '/word-counter',
   '/utm-builder',
+  '/currency-converter',
   '/category/developer',
   '/blog',
   '/contact',
