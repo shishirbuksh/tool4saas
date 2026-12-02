@@ -38,3 +38,4 @@ yarn-error.log*
 # Database sqlite
 /database/*.sqlite
 !/database/.gitkeep
+/bootstrap/cache/*.tmp

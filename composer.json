@@ -1,20 +1,20 @@
 {
     "name": "tool4saas/tool4saas",
     "type": "project",
-    "description": "Tool4SaaS — 137 free online tools for PDFs, images, text, and calculators. Built with Laravel 12, Tailwind CSS v4, DaisyUI v5.",
+    "description": "Tool4SaaS — 137 free online tools for PDFs, images, text, and calculators. Built with Laravel 13, Tailwind CSS v4, DaisyUI v5.",
     "keywords": ["laravel", "framework", "tools", "tailwind", "daisyui"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^12.0"
+        "laravel/framework": "^13.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
         "laravel/pint": "^1.18",
         "mockery/mockery": "^1.6",
-        "nunomaduro/collision": "^8.1",
-        "pestphp/pest": "^3.0",
-        "pestphp/pest-plugin-laravel": "^3.0",
+        "nunomaduro/collision": "^8.9",
+        "pestphp/pest": "^4.7",
+        "pestphp/pest-plugin-laravel": "^4.1",
         "phpstan/phpstan": "^2.0"
     },
     "autoload": {

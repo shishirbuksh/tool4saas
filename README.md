@@ -15,7 +15,7 @@
   </a>
 </p>
 
-A comprehensive collection of **137 free, privacy-first, client-side productivity utilities** for developers, creators, marketers, founders, and everyday users. Built with modern **Laravel 12 (PHP 8.3+)**, **Tailwind CSS v4**, **daisyUI v5**, and **Alpine.js 3.14+**.
+A comprehensive collection of **137 free, privacy-first, client-side productivity utilities** for developers, creators, marketers, founders, and everyday users. Built with modern **Laravel 13 (PHP 8.3+)**, **Tailwind CSS v4**, **daisyUI v5**, and **Alpine.js 3.14+**.
 
 🌐 **Production Website:** [https://tool4saas.com](https://tool4saas.com)
 
@@ -44,7 +44,7 @@ Explore directly in your browser with zero signup and zero data storage:
 
 - 🔒 **100% Client-Side Privacy**: Computations and file manipulations run strictly in-browser via JavaScript/WebAssembly. Sensitive data never leaves your device.
 - 🎨 **Wise.com Design Tokens**: Clean modern aesthetic built with DaisyUI v5 & Tailwind CSS v4 (`#9fe870` Vivid Lime, `#163300` Deep Forest Green, `#e8ebe6` Sage Canvas, 24px rounded card surfaces).
-- 🚀 **High-Performance SSR**: Sub-50ms TTFB powered by Laravel 12 Blade components, Zend OPcache, and Varnish caching proxy.
+- 🚀 **High-Performance SSR**: Sub-50ms TTFB powered by Laravel 13 Blade components, Zend OPcache, and Varnish caching proxy.
 - 🛡️ **Hardened Security & SSRF Protection**: Strict CSP with dynamic nonces, IP validation against cloud metadata (`169.254.169.254`) and private subnets, and DNS rebinding prevention.
 - 🔍 **Search & AI Optimized**: Complete Open Graph, Twitter Cards, IndexNow protocol, self-referencing canonicals, and automated 301 legacy redirects.
 - 🌐 **Strict English-First Architecture**: Standardized canonical English routing (`en_US`) with automated 301 redirects for legacy localized paths.
@@ -53,7 +53,7 @@ Explore directly in your browser with zero signup and zero data storage:
 
 ## 🛠️ Technology Stack
 
-- **Backend & SSR**: Laravel 12 (PHP 8.3+)
+- **Backend & SSR**: Laravel 13 (PHP 8.3+)
 - **Templating**: Blade Components
 - **Reactivity**: Alpine.js 3.14+
 - **Styling**: Tailwind CSS v4 + daisyUI v5

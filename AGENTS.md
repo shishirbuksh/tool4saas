@@ -1,6 +1,6 @@
 # Tool4SaaS — Multi-Agent Engineering & Framework Guidelines
 
-This codebase operates strictly on **modern Laravel 12 (PHP 8.3+)**, **Blade components**, **Alpine.js 3.14+**, **Tailwind CSS v4**, and **daisyUI v5**. Astro.js, Next.js, and Material UI (MUI) have been completely decommissioned and removed.
+This codebase operates strictly on **modern Laravel 13 (PHP 8.3+)**, **Blade components**, **Alpine.js 3.14+**, **Tailwind CSS v4**, and **daisyUI v5**. Astro.js, Next.js, and Material UI (MUI) have been completely decommissioned and removed.
 
 ---
 
@@ -34,7 +34,7 @@ When operating across subagents or multi-agent swarms, assign work according to 
 
 ### Zero Tolerance for Decommissioned Stacks
 - **Strictly Forbidden**: Any new files or imports of Astro (`.astro`, `@astrojs/*`), Next.js (`next/*`), or Material UI (`@mui/*`, `@emotion/*`).
-- **Standard Stack**: Laravel 12 + Blade + Alpine.js + Tailwind CSS v4 + daisyUI v5.
+- **Standard Stack**: Laravel 13 + Blade + Alpine.js + Tailwind CSS v4 + daisyUI v5.
 
 ### Strict English-Only Rule (Zero Multi-Language)
 - Tool4SaaS is strictly an English-language platform.
