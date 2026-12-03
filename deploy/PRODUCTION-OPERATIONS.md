@@ -30,7 +30,13 @@ ls -lt public/build/assets | head
 ```
 
 Compare `git rev-parse HEAD` with the commit you expect. A mismatch (or dirty
-`git status`) means the VPS is running old code.
+`git status`) means the VPS is running the wrong code.
+
+`public/build` is **generated, not committed**. `npm run build` creates it, and
+the deploy does that automatically. A fresh clone has no bundle until it runs,
+and `git reset --hard` can no longer leave a `manifest.json` pointing at asset
+files the previous build deleted (that state made `@vite` throw, so every Blade
+page returned 500).
 
 ## 3. Detect stale / orphan files
 

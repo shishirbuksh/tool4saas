@@ -35,6 +35,13 @@ yarn-error.log*
 /bootstrap/cache/*.php
 !/bootstrap/cache/.gitkeep
 
+# Vite build output: built from source on every machine, never committed.
+# Tracking it let `git reset --hard` restore a manifest that pointed at asset
+# files the previous build had deleted, which made @vite throw and every Blade
+# page return 500. `npm run build` (and the deploy) regenerate it.
+/public/build
+/public/hot
+
 # Database sqlite
 /database/*.sqlite
 !/database/.gitkeep

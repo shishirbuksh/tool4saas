@@ -71,12 +71,15 @@ if [ "${T4S_DEPLOY_REEXEC:-0}" != "1" ]; then
   exec bash "$0" "$@"
 fi
 
-# A plain `git reset --hard` restores the committed manifest.json but not
-# necessarily the asset files the previous build deleted, so @vite would throw
-# and every Blade page would return 500. Repair the build directory before the
-# preflight gate, which otherwise aborts on the missing asset.
-if [ -f public/build/manifest.json ] && command -v node >/dev/null 2>&1; then
-  if ! node -e '
+# Vite output is gitignored, so a fresh checkout has no public/build at all.
+# Build it before the preflight gate, which fails on a missing manifest, and
+# repair a manifest whose referenced assets were deleted by an older build
+# (`@vite` throws on those, turning every Blade page into a 500).
+NEEDS_BUILD=0
+if [ ! -f public/build/manifest.json ]; then
+  NEEDS_BUILD=1
+elif command -v node >/dev/null 2>&1; then
+  node -e '
 const fs = require("fs"), path = require("path");
 const manifest = JSON.parse(fs.readFileSync("public/build/manifest.json", "utf8"));
 const missing = [];
@@ -89,10 +92,18 @@ const walk = (node) => {
 };
 walk(manifest);
 if (missing.length) { console.error("missing: " + missing.slice(0, 5).join(", ")); process.exit(1); }
-' ; then
-    echo "🏗️  Build directory does not match its manifest — rebuilding assets..."
-    npm run build
+' || NEEDS_BUILD=1
+fi
+if [ "$NEEDS_BUILD" = "1" ]; then
+  echo "🏗️  Vite build missing or out of date — rebuilding assets..."
+  if [ ! -f node_modules/.bin/vite ]; then
+    if [ -f package-lock.json ]; then
+      npm ci --no-audit --no-fund
+    else
+      npm install --no-audit --no-fund
+    fi
   fi
+  npm run build
 fi
 
 # Preflight also verifies that every asset in public/build/manifest.json exists,

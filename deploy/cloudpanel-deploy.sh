@@ -66,7 +66,7 @@ if command -v npm &> /dev/null; then
     fi
     npm run build
 else
-    echo "⚠️  npm not found — keeping the committed public/build assets."
+    echo "⚠️  npm not found — public/build is not committed, so the preflight gate will abort."
 fi
 
 # 4. Permissions check
