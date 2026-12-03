@@ -86,8 +86,11 @@ if [ -f deploy/patch-cloudpanel-vhost.sh ]; then
   # Idempotent: backs up the vhost and restores it if `nginx -t` fails. Without
   # this, CloudPanel's global_settings re-adds the headers Laravel already
   # sends, so every response carries "nosniff, nosniff", and /api 301s to /api/.
-  VHOST="$(grep -rlE 'server_name[[:space:]]+.*tool4saas\.com' /etc/nginx/sites-enabled/ 2>/dev/null | head -1 || true)"
-  if [ -n "$VHOST" ]; then
+  # `grep -r` skips symlinked files inside sites-enabled, and CloudPanel links
+  # every vhost there, so expand the glob and let grep follow each path.
+  VHOST="$(grep -lsE 'server_name[[:space:]]+.*tool4saas\.com' /etc/nginx/sites-enabled/* 2>/dev/null | head -1 || true)"
+  [ -n "$VHOST" ] || VHOST=/etc/nginx/sites-enabled/tool4saas.com.conf
+  if [ -e "$VHOST" ]; then
     bash deploy/patch-cloudpanel-vhost.sh "$VHOST" || echo "⚠️  vhost patch failed — run: sudo bash deploy/patch-cloudpanel-vhost.sh"
   else
     echo "ℹ️  No tool4saas vhost found under /etc/nginx/sites-enabled — skipping patch."
