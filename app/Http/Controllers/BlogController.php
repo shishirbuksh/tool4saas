@@ -68,7 +68,7 @@ final class BlogController extends Controller
         $baseUrl = rtrim((string) config('app.url', 'https://tool4saas.com'), '/');
 
         $meta = [
-            'title' => $this->seoService->formatTitle($post->title),
+            'title' => $this->seoService->formatTitle($post->title, null, 60),
             'description' => $this->seoService->formatDescription($post->description),
             'canonical' => "{$baseUrl}/blog/{$pillar}",
             'isNoindex' => $post->isNoindex,
@@ -101,7 +101,7 @@ final class BlogController extends Controller
         $baseUrl = rtrim((string) config('app.url', 'https://tool4saas.com'), '/');
 
         $meta = [
-            'title' => $this->seoService->formatTitle($post->title),
+            'title' => $this->seoService->formatTitle($post->title, null, 60),
             'description' => $this->seoService->formatDescription($post->description),
             'canonical' => "{$baseUrl}/blog/{$pillar}/{$cluster}",
             'isNoindex' => $post->isNoindex,

@@ -5,8 +5,14 @@
     "src": "node_modules/fflate/esm/browser.js",
     "isDynamicEntry": true
   },
+  "node_modules/htmx.org/dist/htmx.esm.js": {
+    "file": "assets/htmx.esm-BeS1Ezjt.js",
+    "name": "htmx.esm",
+    "src": "node_modules/htmx.org/dist/htmx.esm.js",
+    "isDynamicEntry": true
+  },
   "node_modules/jsbarcode/bin/JsBarcode.js": {
-    "file": "assets/JsBarcode-CtXocaee.js",
+    "file": "assets/JsBarcode-ZaL6Q7cN.js",
     "name": "JsBarcode",
     "src": "node_modules/jsbarcode/bin/JsBarcode.js",
     "isDynamicEntry": true,
@@ -15,7 +21,7 @@
     ]
   },
   "node_modules/jsqr/dist/jsQR.js": {
-    "file": "assets/jsQR-DXZqVZuV.js",
+    "file": "assets/jsQR-BnA2xhue.js",
     "name": "jsQR",
     "src": "node_modules/jsqr/dist/jsQR.js",
     "isDynamicEntry": true,
@@ -24,7 +30,7 @@
     ]
   },
   "node_modules/pdf-lib/es/index.js": {
-    "file": "assets/es-CRQXSwCG.js",
+    "file": "assets/es-CDLKPBSz.js",
     "name": "es",
     "src": "node_modules/pdf-lib/es/index.js",
     "isDynamicEntry": true,
@@ -52,7 +58,7 @@
     ]
   },
   "node_modules/qrcode/lib/browser.js": {
-    "file": "assets/browser-Dd4Bxr4t.js",
+    "file": "assets/browser-RM9A32AJ.js",
     "name": "browser",
     "src": "node_modules/qrcode/lib/browser.js",
     "isDynamicEntry": true,
@@ -61,7 +67,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-DRKBgt8R.css",
+    "file": "assets/app-D9hyxgwp.css",
     "name": "app",
     "names": [
       "app.css"
@@ -70,7 +76,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BOPxSaom.js",
+    "file": "assets/app-De5uLrhn.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -81,7 +87,8 @@
       "node_modules/pdfjs-dist/build/pdf.mjs",
       "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url",
       "node_modules/jsqr/dist/jsQR.js",
-      "node_modules/fflate/esm/browser.js"
+      "node_modules/fflate/esm/browser.js",
+      "node_modules/htmx.org/dist/htmx.esm.js"
     ]
   }
 }

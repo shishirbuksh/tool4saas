@@ -16,6 +16,12 @@ final class SeoService
 
     public const int MAX_TITLE = 60;
 
+    /**
+     * Hard ceiling for a headline that stands without the brand suffix.
+     * Google truncates around 600px, which is roughly 70 average characters.
+     */
+    public const int MAX_HEADLINE = 70;
+
     /** @var list<string> */
     private const array BENEFIT_PADS = [
         ' - Fast, Free & Private Browser Tool',
@@ -202,11 +208,14 @@ final class SeoService
             return $stripped.self::BRAND_SUFFIX;
         }
 
-        if (mb_strlen($stripped) <= 68) {
+        // The brand suffix is the part Google drops first, so shed it before
+        // touching the headline. Google renders the site name next to the result
+        // anyway, and a complete headline beats a truncated one.
+        if (mb_strlen($stripped) <= self::MAX_HEADLINE) {
             return $stripped;
         }
 
-        $budget = max(30, $maxWithSuffix - mb_strlen(self::BRAND_SUFFIX));
+        $budget = self::MAX_HEADLINE;
         $sliced = mb_substr($stripped, 0, $budget);
         $lastSpace = mb_strrpos($sliced, ' ');
         if ($lastSpace !== false && $lastSpace >= 25) {
@@ -214,7 +223,7 @@ final class SeoService
         }
         $clean = $this->trimTrailingDangling($sliced);
 
-        return ($clean !== '' ? $clean : $stripped).self::BRAND_SUFFIX;
+        return $clean !== '' ? $clean : $stripped;
     }
 
     public function formatDescription(string $description): string

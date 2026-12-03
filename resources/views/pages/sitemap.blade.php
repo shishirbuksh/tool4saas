@@ -10,6 +10,7 @@
             title="HTML Sitemap – All Free Tools & Categories | Tool4SaaS"
             description="Complete index of all {{ $toolCount }} free online calculators, formatters, generators, converters, and PDF tools on Tool4SaaS."
             canonical="{{ route('sitemap.html') }}"
+            :jsonLd="app(\App\Services\SeoService::class)->buildStaticPageJsonLd('CollectionPage', 'HTML Sitemap – All Free Tools & Categories', 'Complete index of all '.$toolCount.' free online calculators, formatters, generators, converters, and PDF tools on Tool4SaaS.', route('sitemap.html'), 'Sitemap')"
         />
     @endpush
 

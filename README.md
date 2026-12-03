@@ -15,7 +15,7 @@
   </a>
 </p>
 
-A comprehensive collection of **137 free, privacy-first, client-side productivity utilities** for developers, creators, marketers, founders, and everyday users. Built with modern **Laravel 13 (PHP 8.3+)**, **Tailwind CSS v4**, **daisyUI v5**, and **Alpine.js 3.14+**.
+A comprehensive collection of **137 free, privacy-first, client-side productivity utilities** for developers, creators, marketers, founders, and everyday users. Built with modern **Laravel 13 (PHP 8.3+)**, **Tailwind CSS v4**, **daisyUI v5**, **Alpine.js 3.17**, and **htmx 2.0** for progressive enhancement.
 
 🌐 **Production Website:** [https://tool4saas.com](https://tool4saas.com)
 
@@ -55,11 +55,12 @@ Explore directly in your browser with zero signup and zero data storage:
 
 - **Backend & SSR**: Laravel 13 (PHP 8.3+)
 - **Templating**: Blade Components
-- **Reactivity**: Alpine.js 3.14+
+- **Reactivity**: Alpine.js 3.17 (client-side tools)
+- **Server-driven UI**: htmx 2.0 (lazy-loaded, progressive enhancement)
 - **Styling**: Tailwind CSS v4 + daisyUI v5
 - **Bundler**: Vite 8 with `@tailwindcss/vite`
-- **Testing**: Pest PHP 3 & PHPStan (Level 8)
-- **Deployment**: Nginx + Varnish + PHP 8.3-FPM (Production-ready)
+- **Testing**: Pest 4 & PHPStan (Level 8)
+- **Deployment**: Nginx + Varnish + PHP 8.5-FPM (Production-ready)
 
 ---
 
@@ -140,6 +141,10 @@ node deploy/audit-client.mjs
 
 # Global audience audit: date/timezone correctness under non-UTC browser zones
 node deploy/audit-global.mjs
+
+# SEO audit: every sitemap URL for canonical, robots, single h1, title/description
+# length, JSON-LD validity, lang and og:image — fails on duplicates too
+node deploy/audit-seo.mjs
 ```
 
 Both browser audits resolve Chrome/Chromium automatically (`CHROME_PATH` → a

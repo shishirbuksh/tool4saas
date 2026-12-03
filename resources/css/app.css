@@ -535,3 +535,18 @@ td, th, time, output, [data-numeric] {
     contain-intrinsic-size: 1px 500px;
   }
 }
+
+/* htmx request state.
+   Only pages carrying hx-* attributes load the library, so this costs nothing
+   elsewhere. htmx adds .htmx-request to the element that issued the request. */
+.htmx-indicator {
+  display: none;
+}
+
+.htmx-request .htmx-indicator {
+  display: inline;
+}
+
+.htmx-request .htmx-label {
+  display: none;
+}

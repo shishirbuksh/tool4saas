@@ -260,4 +260,25 @@ Alpine.data("consentBanner", () => ({
   },
 }));
 
+/**
+ * htmx — server-driven partial updates.
+ *
+ * Loaded lazily: the library is a separate chunk that is only fetched when a
+ * page actually contains `hx-*` attributes. The 137 client-side tools keep
+ * their current payload, and htmx pages still work without JavaScript because
+ * the underlying forms are ordinary POSTs.
+ */
+if (document.querySelector("[hx-post],[hx-get],[hx-put],[hx-delete]")) {
+  import("htmx.org").then(({ default: htmx }) => {
+    htmx.config.selfRequestsOnly = true;
+    htmx.config.includeIndicatorStyles = false;
+    htmx.config.allowScriptTags = false;
+    htmx.config.historyCacheSize = 0;
+    window.htmx = htmx;
+    // The ESM build does not self-initialise when it is imported after the
+    // document has loaded, so bind the attributes explicitly.
+    htmx.process(document.body);
+  });
+}
+
 Alpine.start();

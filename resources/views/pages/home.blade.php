@@ -9,7 +9,15 @@
     @endpush
 
     <div
-        x-data="{ searchQuery: '' }"
+        x-data="{
+            searchQuery: '',
+            init() {
+                // The WebSite schema advertises a /?q= search endpoint, so the
+                // URL has to actually filter the tool grid.
+                const q = new URLSearchParams(window.location.search).get('q');
+                if (q) this.searchQuery = q.slice(0, 80);
+            }
+        }"
         class="min-h-screen"
     >
         {{-- Wise-Style Signature Hero Band (Sage Canvas + Weight-900 Display Headline + Interactive Card) --}}

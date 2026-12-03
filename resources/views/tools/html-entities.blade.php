@@ -1,5 +1,5 @@
 <x-tool-paper x-data="{
-    input: &quot;<div class='card'>\n  <h1>Welcome &amp; Enjoy Tools</h1>\n</div>&quot;,
+    input: &quot;&lt;div class='card'&gt;\n  &lt;h1&gt;Welcome &amp; Enjoy Tools&lt;/h1&gt;\n&lt;/div&gt;&quot;,
     output: '',
     mode: 'encode',
     copied: false,

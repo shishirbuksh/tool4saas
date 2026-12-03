@@ -146,6 +146,12 @@ async function auditPage(page, path) {
 async function auditContact(page) {
   await page.goto(`${BASE}/contact`, { waitUntil: 'networkidle', timeout: 45000 });
 
+  // htmx is lazily imported only on pages with hx-* attributes.
+  const htmx = await page.evaluate(() => typeof window.htmx !== 'undefined');
+  if (!htmx) {
+    fail('/contact', 'htmx', 'htmx did not load on a page that uses hx-post');
+  }
+
   const token = await page.evaluate(() => {
     const meta = document.querySelector('meta[name="csrf-token"]');
     const input = document.querySelector('input[name="_token"]');
@@ -154,6 +160,31 @@ async function auditContact(page) {
   if (!token) {
     fail('/contact', 'csrf', 'no CSRF token in meta tag or hidden input');
     return;
+  }
+
+  // Inline validation: a value the browser accepts but Laravel rejects must
+  // swap errors into the form without a navigation, and must not drop what the
+  // visitor already typed. A 120-character name trips the max:100 rule while
+  // still passing native HTML validation, so htmx actually issues the request.
+  // This only exercises the error branch, so nothing is written to the log.
+  const longName = 'A'.repeat(120);
+  await page.fill('#contact-name', longName);
+  await page.fill('#contact-email', 'audit@example.com');
+  await page.fill('#contact-message', 'Inline validation probe.');
+  await page.click('#contact-form form button[type="submit"]');
+
+  try {
+    await page.waitForSelector('#contact-form .alert-error', { timeout: 10000 });
+  } catch {
+    fail('/contact', 'htmx', 'no inline validation error after an invalid htmx submit');
+  }
+
+  const nameAfter = await page.inputValue('#contact-name').catch(() => null);
+  if (nameAfter !== longName) {
+    fail('/contact', 'htmx', `typed value lost after inline validation (got ${JSON.stringify(nameAfter?.slice(0, 20))})`);
+  }
+  if (!page.url().endsWith('/contact')) {
+    fail('/contact', 'htmx', `navigated away instead of swapping (${page.url()})`);
   }
 
   // Real POST with the real token but empty fields: must reach Laravel and come
@@ -172,7 +203,7 @@ async function auditContact(page) {
   if (result.status !== 422 && result.status !== 302 && result.type !== 'opaqueredirect') {
     fail('/contact', 'post', `expected 422 (validation) or 302, got ${result.status} (${result.type})`);
   }
-  notes.push(`/contact POST           status=${result.type === 'opaqueredirect' ? 302 : result.status} csrf=present`);
+  notes.push(`/contact POST           status=${result.type === 'opaqueredirect' ? 302 : result.status} csrf=present htmx=${htmx ? 'yes' : 'no'}`);
 }
 
 async function main() {

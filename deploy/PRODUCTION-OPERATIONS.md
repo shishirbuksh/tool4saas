@@ -90,6 +90,11 @@ node deploy/audit-client.mjs
 # Global audience audit: renders date/time tools under Tokyo, New York and
 # Berlin browser timezones and fails on any off-by-one calendar day.
 node deploy/audit-global.mjs
+
+# SEO audit: crawls every sitemap URL and fails on a broken canonical, a
+# noindex sitemap entry, a missing/duplicate <h1>, an out-of-range title or
+# description, invalid JSON-LD, a non-English lang or a dead og:image.
+node deploy/audit-seo.mjs
 ```
 
 The browser audits need Chrome or Chromium on the machine that runs them. They are
