@@ -92,12 +92,15 @@ node deploy/audit-client.mjs
 node deploy/audit-global.mjs
 ```
 
-The browser audits need Chrome or Chromium on the machine that runs them. On a
-headless server (no Chrome installed) install Playwright's build once:
+The browser audits need Chrome or Chromium on the machine that runs them. They are
+client-side probes, so running them from a normal desktop against the live domain
+is the simplest option. To run them on a headless server instead, install
+Chromium once:
 
 ```bash
-sudo npx playwright-core install --with-deps chromium   # Linux, one time
-CHROME_PATH=/usr/bin/chromium node deploy/audit-client.mjs   # or point at an existing browser
+sudo npx playwright-core install chromium
+sudo npx playwright-core install-deps chromium          # apt packages, once
+CHROME_PATH=/usr/bin/chromium node deploy/audit-client.mjs
 ```
 
 The verification script exits non-zero on any failure, so it is safe to gate a

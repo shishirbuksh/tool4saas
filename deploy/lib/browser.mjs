@@ -37,12 +37,15 @@ const WINDOWS_PATHS = [
 export const INSTALL_HINT = [
   'No Chrome/Chromium found, so the browser audit cannot run.',
   '',
-  'Install a browser first, then re-run:',
+  'The audits are client-side probes: it is usually simplest to run them from a',
+  'normal desktop against the live domain. To run them on this server instead,',
+  'install Chromium once:',
   '',
-  '  # Linux (Chromium downloaded into ~/.cache/ms-playwright, + system deps)',
-  '  sudo npx playwright-core install --with-deps chromium',
+  '  sudo npx playwright-core install chromium',
+  '  sudo npx playwright-core install-deps chromium   # apt packages, once',
   '',
-  '  # or point at a browser that is already installed',
+  'or point at a browser that is already installed:',
+  '',
   '  CHROME_PATH=/usr/bin/chromium node deploy/audit-client.mjs',
 ].join('\n');
 

@@ -142,6 +142,11 @@ node deploy/audit-client.mjs
 node deploy/audit-global.mjs
 ```
 
+Both browser audits resolve Chrome/Chromium automatically (`CHROME_PATH` → a
+Playwright-installed browser → the usual Linux/macOS/Windows locations). On a
+headless server, install it once with
+`sudo npx playwright-core install chromium && sudo npx playwright-core install-deps chromium`.
+
 ---
 
 ## 📄 License
