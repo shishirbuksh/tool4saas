@@ -27,6 +27,9 @@ export PHP_BIN
 
 cd "$TARGET_DIR"
 
+# Where the previous Vite build is parked across a checkout (see below).
+BUILD_SNAPSHOT="${TMPDIR:-/tmp}/t4s-last-build"
+
 if [ ! -f artisan ]; then
   echo "❌ artisan not found in $TARGET_DIR — run this from the application root." >&2
   exit 1
@@ -52,6 +55,14 @@ echo "   remote ${BRANCH}: ${REMOTE_SHA}"
 
 if [ "$LOCAL_SHA" != "$REMOTE_SHA" ]; then
   echo "📥 Resetting working tree to ${REMOTE_SHA}..."
+  # `git reset --hard` deletes files the target commit does not track, and
+  # public/build is now generated rather than committed. Keep the running
+  # bundle on disk so @vite cannot throw between the reset and the rebuild.
+  if [ -f public/build/manifest.json ]; then
+    rm -rf "$BUILD_SNAPSHOT"
+    mkdir -p "$BUILD_SNAPSHOT"
+    cp -a public/build/. "$BUILD_SNAPSHOT/" 2>/dev/null || true
+  fi
   git reset --hard "$REMOTE_SHA"
 fi
 
@@ -62,6 +73,14 @@ if [ "$HEAD_SHA" != "$REMOTE_SHA" ]; then
   exit 1
 fi
 echo "✅ Checked out ${HEAD_SHA}"
+
+# A checkout that stops tracking public/build removes it. Put the parked build
+# back so the site keeps rendering until the fresh one lands.
+if [ ! -f public/build/manifest.json ] && [ -f "$BUILD_SNAPSHOT/manifest.json" ]; then
+  echo "♻️  Restoring the previous build while the new one compiles..."
+  mkdir -p public/build
+  cp -a "$BUILD_SNAPSHOT/." public/build/ 2>/dev/null || true
+fi
 
 # bash keeps reading the inode it opened at start-up. `git reset --hard` swaps
 # the file, so a deploy that changes this script would keep executing the old
@@ -105,6 +124,7 @@ if [ "$NEEDS_BUILD" = "1" ]; then
   fi
   npm run build
 fi
+rm -rf "$BUILD_SNAPSHOT"
 
 # Preflight also verifies that every asset in public/build/manifest.json exists,
 # which catches stale build directories on the server.
