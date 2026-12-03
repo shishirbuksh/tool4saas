@@ -41,6 +41,7 @@ yarn-error.log*
 # page return 500. `npm run build` (and the deploy) regenerate it.
 /public/build
 /public/hot
+/public/storage
 
 # Database sqlite
 /database/*.sqlite
