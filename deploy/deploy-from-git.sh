@@ -63,6 +63,14 @@ if [ "$HEAD_SHA" != "$REMOTE_SHA" ]; then
 fi
 echo "✅ Checked out ${HEAD_SHA}"
 
+# bash keeps reading the inode it opened at start-up. `git reset --hard` swaps
+# the file, so a deploy that changes this script would keep executing the old
+# body for the rest of the run. Re-exec once so the checked-out version runs.
+if [ "${T4S_DEPLOY_REEXEC:-0}" != "1" ]; then
+  export T4S_DEPLOY_REEXEC=1
+  exec bash "$0" "$@"
+fi
+
 # Preflight also verifies that every asset in public/build/manifest.json exists,
 # which catches stale build directories on the server.
 echo "🧪 Running preflight..."
