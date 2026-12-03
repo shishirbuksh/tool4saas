@@ -146,7 +146,9 @@ are cleared.
 ## 5. Required nginx state (CloudPanel)
 
 Apply the per-site patch (backs up the vhost, tests the config, rolls back on
-failure, and leaves `/etc/nginx/global_settings` alone for the other sites):
+failure, and leaves `/etc/nginx/global_settings` alone for the other sites).
+`deploy-from-git.sh` runs it automatically on every deploy; run it by hand
+after editing nginx or on a fresh server:
 
 ```bash
 cd "$APP_DIR"
@@ -160,8 +162,8 @@ It does four things to `/etc/nginx/sites-enabled/tool4saas.com.conf`:
   `X-Frame-Options`, `X-Content-Type-Options`, `X-XSS-Protection`,
   `X-Permitted-Cross-Domain-Policies` and `Referrer-Policy: same-origin`, which
   duplicate and contradict what Laravel sends)
-- comments out the server-level `add_header X-Content-Type-Options` and
-  `add_header Strict-Transport-Security` (Laravel emits both)
+- comments out any server-level `add_header` for the security headers above
+  (Laravel emits all of them)
 - adds `location = /api { return 404; }` so `/api` can never be normalised to
   `/api/` and back
 - adds Cloudflare `set_real_ip_from` ranges + `real_ip_header CF-Connecting-IP`

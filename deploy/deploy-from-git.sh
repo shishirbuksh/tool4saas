@@ -81,6 +81,19 @@ if command -v varnishadm >/dev/null 2>&1; then
   fi
 fi
 
+echo "🧹 Patching the edge vhost (single security headers, deterministic /api 404)..."
+if [ -f deploy/patch-cloudpanel-vhost.sh ]; then
+  # Idempotent: backs up the vhost and restores it if `nginx -t` fails. Without
+  # this, CloudPanel's global_settings re-adds the headers Laravel already
+  # sends, so every response carries "nosniff, nosniff", and /api 301s to /api/.
+  VHOST="$(grep -rlE 'server_name[[:space:]]+.*tool4saas\.com' /etc/nginx/sites-enabled/ 2>/dev/null | head -1 || true)"
+  if [ -n "$VHOST" ]; then
+    bash deploy/patch-cloudpanel-vhost.sh "$VHOST" || echo "⚠️  vhost patch failed — run: sudo bash deploy/patch-cloudpanel-vhost.sh"
+  else
+    echo "ℹ️  No tool4saas vhost found under /etc/nginx/sites-enabled — skipping patch."
+  fi
+fi
+
 echo "🧹 Verifying nginx configuration and reloading..."
 if command -v nginx >/dev/null 2>&1; then
   nginx -t && systemctl reload nginx || true
