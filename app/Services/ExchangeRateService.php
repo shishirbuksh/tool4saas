@@ -11,49 +11,45 @@ use Throwable;
 /**
  * Daily USD reference rates for the currency converter.
  *
- * The converter used to ship a hardcoded table that drifted for years (INR was
- * ~10% off, CNY ~8%, JPY ~7% at the time this was written), while the page
- * claimed "real mid-market" rates. Rates are now refreshed server-side and
- * cached for six hours, so the browser still receives a fully server-rendered
- * page and never talks to a third party — the local-first promise holds.
+ * The converter used to ship a hardcoded eleven-currency table that drifted for
+ * years (INR was ~10% off, CNY ~8%, JPY ~7%) while the page claimed "real
+ * mid-market" rates and "150+ currencies". Rates now come from the upstream
+ * feed, are validated, and are cached for six hours. The browser still receives
+ * a fully server-rendered page and never talks to a third party, so the
+ * local-first promise holds.
  *
- * If the upstream feed is unreachable the last cached payload is served, then a
- * bundled snapshot, and the page says the rate is a reference value.
+ * Fallback order: live feed -> cached payload -> bundled snapshot -> USD only.
+ * Whenever the live feed is not the source the page says so.
  */
 final class ExchangeRateService
 {
-    /** Currencies rendered by the converter, in display order. */
-    public const array CURRENCIES = [
-        'USD', 'EUR', 'GBP', 'INR', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'SGD', 'AED',
+    /**
+     * Currencies pinned to the top of the picker, most traded first. Every other
+     * currency returned by the feed follows alphabetically.
+     *
+     * @var list<string>
+     */
+    public const array PRIMARY_CURRENCIES = [
+        'USD', 'EUR', 'GBP', 'JPY', 'INR', 'CAD', 'AUD', 'CHF', 'CNY', 'HKD',
+        'SGD', 'NZD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'BRL', 'MXN', 'ZAR',
+        'AED', 'SAR', 'TRY', 'KRW', 'THB', 'IDR', 'MYR', 'PHP', 'VND', 'NGN',
+        'EGP', 'KES', 'PKR', 'BDT', 'LKR', 'NPR', 'ARS', 'CLP', 'COP', 'PEN',
     ];
 
-    private const string CACHE_KEY = 'fx:usd:v1';
+    /**
+     * A feed (or snapshot) with fewer currencies than this is treated as broken
+     * and replaced instead of silently shrinking the picker.
+     */
+    public const int MIN_CURRENCIES = 100;
+
+    private const string CACHE_KEY = 'fx:usd:v2';
 
     private const int CACHE_TTL_SECONDS = 21600;
 
     private const string ENDPOINT = 'https://open.er-api.com/v6/latest/USD';
 
-    /**
-     * Snapshot used only when both the live feed and the cache are unavailable.
-     * Keep in sync with the published feed when touching this list.
-     *
-     * @var array<string, float>
-     */
-    private const array FALLBACK_RATES = [
-        'USD' => 1.0,
-        'EUR' => 0.9194,
-        'GBP' => 0.7674,
-        'INR' => 92.593,
-        'JPY' => 160.36,
-        'CAD' => 1.4262,
-        'AUD' => 1.5087,
-        'CHF' => 0.8455,
-        'CNY' => 6.6774,
-        'SGD' => 1.2919,
-        'AED' => 3.6725,
-    ];
-
-    private const string FALLBACK_UPDATED = '2026-12-02T00:02:32+00:00';
+    /** Regenerate with `node deploy/build-fx-snapshot.mjs`. */
+    private const string SNAPSHOT_PATH = 'data/fx-fallback.json';
 
     /**
      * @return array{rates: array<string, float>, updated: string, live: bool}
@@ -88,15 +84,14 @@ final class ExchangeRateService
 
                 if (is_array($data)) {
                     $rates = $data['rates'] ?? null;
-                    $updated = $data['time_last_update_utc'] ?? null;
 
                     if (is_array($rates)) {
-                        $picked = $this->pick($rates);
+                        $picked = self::normalise($rates);
 
                         if ($picked !== null) {
                             return [
                                 'rates' => $picked,
-                                'updated' => $this->normaliseDate($updated),
+                                'updated' => self::normaliseDate($data['time_last_update_utc'] ?? null),
                                 'live' => true,
                             ];
                         }
@@ -107,30 +102,82 @@ final class ExchangeRateService
             // Fall through to the bundled snapshot.
         }
 
+        return $this->snapshot();
+    }
+
+    /**
+     * @return array{rates: array<string, float>, updated: string, live: bool}
+     */
+    private function snapshot(): array
+    {
+        $raw = false;
+
+        try {
+            $path = resource_path(self::SNAPSHOT_PATH);
+
+            if (is_file($path)) {
+                $raw = file_get_contents($path);
+            }
+        } catch (Throwable) {
+            $raw = false;
+        }
+
+        if (is_string($raw)) {
+            $data = json_decode($raw, true);
+
+            if (is_array($data)) {
+                $rates = $data['rates'] ?? null;
+
+                if (is_array($rates)) {
+                    $picked = self::normalise($rates);
+
+                    if ($picked !== null) {
+                        return [
+                            'rates' => $picked,
+                            'updated' => self::normaliseDate($data['updated'] ?? null),
+                            'live' => false,
+                        ];
+                    }
+                }
+            }
+        }
+
         return [
-            'rates' => self::FALLBACK_RATES,
-            'updated' => self::FALLBACK_UPDATED,
+            'rates' => ['USD' => 1.0],
+            'updated' => date(DATE_ATOM),
             'live' => false,
         ];
     }
 
     /**
+     * Keep only plausible ISO 4217 codes with a positive numeric rate. Returning
+     * null for a truncated payload stops a half-broken feed from replacing a
+     * complete one.
+     *
      * @param  array<mixed>  $rates
      * @return array<string, float>|null
      */
-    private function pick(array $rates): ?array
+    private static function normalise(array $rates): ?array
     {
         $picked = [];
 
-        foreach (self::CURRENCIES as $code) {
-            $value = $rates[$code] ?? null;
+        foreach ($rates as $code => $value) {
+            if (! is_string($code) || preg_match('/^[A-Z]{3}$/', $code) !== 1) {
+                continue;
+            }
 
             if (! is_numeric($value) || (float) $value <= 0) {
-                return null;
+                continue;
             }
 
             $picked[$code] = (float) $value;
         }
+
+        if (count($picked) < self::MIN_CURRENCIES) {
+            return null;
+        }
+
+        ksort($picked);
 
         return $picked;
     }
@@ -157,7 +204,7 @@ final class ExchangeRateService
             return null;
         }
 
-        $picked = $this->pick($rates);
+        $picked = self::normalise($rates);
 
         if ($picked === null) {
             return null;
@@ -182,7 +229,7 @@ final class ExchangeRateService
         }
     }
 
-    private function normaliseDate(mixed $value): string
+    private static function normaliseDate(mixed $value): string
     {
         if (is_string($value)) {
             $timestamp = strtotime($value);

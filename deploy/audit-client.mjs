@@ -17,7 +17,7 @@
  * download: it uses the system browser via `channel`.
  */
 
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './lib/browser.mjs';
 
 const BASE = (process.env.AUDIT_BASE || 'https://tool4saas.com').replace(/\/+$/, '');
 const ORIGIN = new URL(BASE).origin;
@@ -61,21 +61,7 @@ function looksLikeThirdParty(text) {
 }
 
 async function launch() {
-  const attempts = [
-    { channel: 'chrome' },
-    { channel: 'msedge' },
-    { executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' },
-    { executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' },
-  ];
-  let lastError;
-  for (const options of attempts) {
-    try {
-      return await chromium.launch({ headless: true, args: ['--no-sandbox'], ...options });
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError;
+  return launchBrowser();
 }
 
 async function auditPage(page, path) {

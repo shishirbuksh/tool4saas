@@ -1,7 +1,8 @@
 @php
     $fx = app(\App\Services\ExchangeRateService::class)->payload();
-    $fxRates = json_encode($fx['rates'], JSON_THROW_ON_ERROR);
+    $fxRates = json_encode($fx['rates'], JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
     $fxUpdated = \Illuminate\Support\Carbon::parse($fx['updated'])->utc()->format('M j, Y');
+    $fxPrimary = \App\Services\ExchangeRateService::PRIMARY_CURRENCIES;
 @endphp
 
 <x-tool-paper x-data="{
@@ -11,25 +12,66 @@
     rates: {{ $fxRates }},
     fxUpdated: '{{ $fxUpdated }}',
     fxLive: {{ $fx['live'] ? 'true' : 'false' }},
-    currencies: [
-        { code: 'USD', name: 'US Dollar', symbol: '$' },
-        { code: 'EUR', name: 'Euro', symbol: '€' },
-        { code: 'GBP', name: 'British Pound', symbol: '£' },
-        { code: 'INR', name: 'Indian Rupee', symbol: '₹' },
-        { code: 'JPY', name: 'Japanese Yen', symbol: '¥' },
-        { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$' },
-        { code: 'AUD', name: 'Australian Dollar', symbol: 'A$' },
-        { code: 'CHF', name: 'Swiss Franc', symbol: 'CHF' },
-        { code: 'CNY', name: 'Chinese Yuan', symbol: '¥' },
-        { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$' },
-        { code: 'AED', name: 'UAE Dirham', symbol: 'AED' }
-    ],
+    primary: {{ json_encode($fxPrimary, JSON_THROW_ON_ERROR) }},
+    currencies: [],
+    init() {
+        // Names and symbols come from the browser instead of a hand-maintained
+        // table, so all 160+ currencies the feed returns get correct labels.
+        const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'], { type: 'currency' }) : null;
+        const codes = Object.keys(this.rates);
+        const major = this.primary.filter((code) => codes.includes(code));
+        const rest = codes.filter((code) => !major.includes(code));
+
+        this.currencies = [...major, ...rest].map((code) => ({
+            code: code,
+            name: this.nameOf(names, code),
+            symbol: this.symbolOf(code)
+        }));
+
+        if (!codes.includes(this.to)) this.to = codes[0] || 'USD';
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('amount')) {
+            const parsed = parseFloat(params.get('amount'));
+            if (isFinite(parsed) && parsed >= 0) this.amount = parsed;
+        }
+        if (params.has('from') && codes.includes(params.get('from'))) this.from = params.get('from');
+        if (params.has('to') && codes.includes(params.get('to'))) this.to = params.get('to');
+    },
+    nameOf(names, code) {
+        if (!names) return code;
+        try {
+            return names.of(code) || code;
+        } catch (e) {
+            return code;
+        }
+    },
+    symbolOf(code) {
+        try {
+            const part = new Intl.NumberFormat('en', { style: 'currency', currency: code })
+                .formatToParts(0)
+                .find((piece) => piece.type === 'currency');
+            return part ? part.value : code;
+        } catch (e) {
+            return code;
+        }
+    },
     get converted() {
         const amt = parseFloat(this.amount) || 0;
         const fromRate = this.rates[this.from] || 1;
         const toRate = this.rates[this.to] || 1;
-        const inUsd = amt / fromRate;
-        return (inUsd * toRate).toFixed(2);
+        const value = (amt / fromRate) * toRate;
+        try {
+            // Let the browser apply the currency's own decimal convention and
+            // digit grouping: 1000 USD -> $1,000.00, 1000 JPY -> ¥160,360.
+            return new Intl.NumberFormat('en', {
+                style: 'currency',
+                currency: this.to,
+                currencyDisplay: 'narrowSymbol'
+            }).format(value);
+        } catch (e) {
+            return value.toFixed(2);
+        }
     },
     get unitRate() {
         const fromRate = this.rates[this.from] || 1;

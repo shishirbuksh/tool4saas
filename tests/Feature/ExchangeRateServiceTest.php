@@ -25,13 +25,27 @@ function fakeFeed(array $rates, string $updated = 'Wed, 02 Dec 2026 00:02:32 +00
     ]);
 }
 
-/** @return array<string, float> */
+/**
+ * A feed shaped like the real one: every currency the bundled snapshot knows
+ * about, with a couple of pinned values so assertions stay meaningful.
+ *
+ * @return array<string, float>
+ */
 function completeRates(): array
 {
-    return [
-        'USD' => 1.0, 'EUR' => 0.9194, 'GBP' => 0.7674, 'INR' => 92.593, 'JPY' => 160.36,
-        'CAD' => 1.4262, 'AUD' => 1.5087, 'CHF' => 0.8455, 'CNY' => 6.6774, 'SGD' => 1.2919, 'AED' => 3.6725,
-    ];
+    /** @var array{rates: array<string, float>} $snapshot */
+    $snapshot = json_decode((string) file_get_contents(resource_path('data/fx-fallback.json')), true);
+
+    $rates = [];
+
+    foreach (array_keys($snapshot['rates']) as $code) {
+        $rates[$code] = 2.0;
+    }
+
+    $rates['USD'] = 1.0;
+    $rates['INR'] = 92.593;
+
+    return $rates;
 }
 
 it('uses the live feed and marks the payload as live', function (): void {
@@ -42,7 +56,24 @@ it('uses the live feed and marks the payload as live', function (): void {
     expect($payload['live'])->toBeTrue()
         ->and($payload['rates']['USD'])->toBe(1.0)
         ->and($payload['rates']['INR'])->toBe(92.593)
+        ->and($payload['rates'])->toHaveKeys(['BRL', 'KRW', 'NGN', 'ZAR'])
+        ->and(count($payload['rates']))->toBeGreaterThanOrEqual(ExchangeRateService::MIN_CURRENCIES)
         ->and($payload['updated'])->toStartWith('2026-12-02');
+});
+
+it('drops junk codes and non-positive rates from the feed', function (): void {
+    $rates = completeRates();
+    $rates['XX'] = 5.0;      // not an ISO 4217 code
+    $rates['BAD'] = 0;       // zero rate
+    $rates['NEG'] = -1;      // negative rate
+    $rates['TXT'] = 'n/a';   // not numeric
+
+    fakeFeed($rates);
+
+    $payload = (new ExchangeRateService)->payload();
+
+    expect($payload['rates'])->not->toHaveKeys(['XX', 'BAD', 'NEG', 'TXT'])
+        ->and($payload['rates'])->toHaveKey('USD');
 });
 
 it('falls back to the bundled snapshot when the feed errors', function (): void {
@@ -53,20 +84,18 @@ it('falls back to the bundled snapshot when the feed errors', function (): void 
     $payload = (new ExchangeRateService)->payload();
 
     expect($payload['live'])->toBeFalse()
-        ->and($payload['rates'])->toHaveKeys(ExchangeRateService::CURRENCIES)
+        ->and($payload['rates'])->toHaveKeys(['USD', 'EUR', 'GBP', 'INR', 'JPY', 'BRL'])
+        ->and(count($payload['rates']))->toBeGreaterThanOrEqual(ExchangeRateService::MIN_CURRENCIES)
         ->and($payload['rates']['USD'])->toBe(1.0);
 });
 
-it('falls back when the feed is missing a required currency', function (): void {
-    $rates = completeRates();
-    unset($rates['INR']);
-
-    fakeFeed($rates);
+it('rejects a truncated feed instead of shrinking the picker', function (): void {
+    fakeFeed(['USD' => 1.0, 'EUR' => 0.92, 'INR' => 92.6]);
 
     $payload = (new ExchangeRateService)->payload();
 
     expect($payload['live'])->toBeFalse()
-        ->and($payload['rates'])->toHaveKeys(ExchangeRateService::CURRENCIES);
+        ->and(count($payload['rates']))->toBeGreaterThanOrEqual(ExchangeRateService::MIN_CURRENCIES);
 });
 
 it('falls back when the connection fails', function (): void {
@@ -76,7 +105,8 @@ it('falls back when the connection fails', function (): void {
 
     $payload = (new ExchangeRateService)->payload();
 
-    expect($payload['live'])->toBeFalse();
+    expect($payload['live'])->toBeFalse()
+        ->and($payload['rates'])->toHaveKey('EUR');
 });
 
 it('serves the cached payload instead of refetching', function (): void {
@@ -104,6 +134,7 @@ it('renders the converter with escaped rates and no unparsed blade directive', f
     $html = (string) $this->get('/currency-converter')->assertOk()->getContent();
 
     expect($html)->not->toContain('@js(')
-        ->and($html)->toContain('rates: {&quot;USD&quot;:1')
-        ->and($html)->toContain('Indicative mid-market rate');
+        ->and($html)->toContain('&quot;USD&quot;:1')
+        ->and($html)->toContain('Indicative mid-market rate')
+        ->and($html)->toContain('primary: [&quot;USD&quot;');
 });

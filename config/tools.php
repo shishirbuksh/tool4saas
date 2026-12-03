@@ -10865,7 +10865,7 @@ FN:Ada Lovelace...',
         'title' => 'Currency Converter',
         'seoTitle' => 'Currency Converter Online - Live Forex Rates | Tool4SaaS',
         'short' => 'Convert currencies with live forex rates',
-        'description' => 'Convert between 150+ world currencies with live mid-market exchange rates, historical forex trends, and offline rate caching online on Tool4SaaS.',
+        'description' => 'Convert between 160+ world currencies at indicative mid-market rates, refreshed every six hours and calculated entirely in your browser.',
         'icon' => 'DollarSign',
         'keywords' => [
             0 => 'currency converter',
@@ -10881,7 +10881,7 @@ FN:Ada Lovelace...',
         'faq' => [
             0 => [
                 'question' => 'Are the currency exchange rates updated in real time?',
-                'answer' => 'Yes. Rates update periodically throughout global foreign exchange market hours, with local fallback caching to preserve conversion functionality when offline.',
+                'answer' => 'They are reference rates refreshed every six hours from a public market feed and cached server-side, not a live trading quote. Treat the result as an indicative benchmark: banks, cards and brokers apply their own spread on top.',
             ],
             1 => [
                 'question' => 'What is the mid-market exchange rate used in conversions?',
@@ -10921,7 +10921,7 @@ FN:Ada Lovelace...',
         'guide' => [
             0 => [
                 'heading' => 'Foreign exchange dynamics, mid-market rates, and currency conversion',
-                'body' => 'The foreign exchange (forex) market is the largest, most liquid financial market in the world, with daily trading volumes exceeding $7.5 trillion across institutional investment banks, sovereign wealth funds, central banks, multinational corporations, and retail currency brokers. When transferring cross-border payments, international travelers, digital nomads, and export businesses encounter two distinct pricing tiers: the interbank wholesale mid-market rate and commercial retail exchange rates. The mid-market rate represents the true equilibrium midpoint between global institutional bid (buying price) and ask (selling price) quotes on trading terminals. In contrast, retail banks, airport currency exchange kiosks, and payment gateways embed markups, transfer surcharges, and currency conversion spreads. This browser currency converter provides transparent mid-market conversions across 150+ international currencies with offline local storage caching.',
+                'body' => 'The foreign exchange (forex) market is the largest, most liquid financial market in the world, with daily trading volumes exceeding $7.5 trillion across institutional investment banks, sovereign wealth funds, central banks, multinational corporations, and retail currency brokers. When transferring cross-border payments, international travelers, digital nomads, and export businesses encounter two distinct pricing tiers: the interbank wholesale mid-market rate and commercial retail exchange rates. The mid-market rate represents the true equilibrium midpoint between global institutional bid (buying price) and ask (selling price) quotes on trading terminals. In contrast, retail banks, airport currency exchange kiosks, and payment gateways embed markups, transfer surcharges, and currency conversion spreads. This browser currency converter provides transparent mid-market conversions across 160+ international currencies, using a reference rate that is refreshed every six hours and converted entirely inside the visitor\'s browser.',
             ],
             1 => [
                 'heading' => 'Major global currency codes, ISO 4217 standards, and typical spreads',

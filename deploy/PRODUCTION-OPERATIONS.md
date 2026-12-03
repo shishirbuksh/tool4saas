@@ -92,6 +92,14 @@ node deploy/audit-client.mjs
 node deploy/audit-global.mjs
 ```
 
+The browser audits need Chrome or Chromium on the machine that runs them. On a
+headless server (no Chrome installed) install Playwright's build once:
+
+```bash
+sudo npx playwright-core install --with-deps chromium   # Linux, one time
+CHROME_PATH=/usr/bin/chromium node deploy/audit-client.mjs   # or point at an existing browser
+```
+
 The verification script exits non-zero on any failure, so it is safe to gate a
 deployment on it. It now fails when the served HTML references a different
 Vite bundle than `public/build/manifest.json`, when the title still shows an

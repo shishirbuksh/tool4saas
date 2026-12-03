@@ -14,7 +14,7 @@
  *   BASE=http://127.0.0.1:8123 node deploy/audit-global.mjs
  */
 
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './lib/browser.mjs';
 
 const BASE = (process.env.BASE || 'https://tool4saas.com').replace(/\/+$/, '');
 
@@ -28,21 +28,7 @@ const DAY_MS = 86400000;
 const addDays = (iso, days) => new Date(Date.parse(iso + 'T00:00:00Z') + days * DAY_MS).toISOString().slice(0, 10);
 
 async function launch() {
-  const attempts = [
-    { channel: 'chrome' },
-    { channel: 'msedge' },
-    { executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' },
-    { executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' },
-  ];
-  let last;
-  for (const options of attempts) {
-    try {
-      return await chromium.launch({ headless: true, args: ['--no-sandbox'], ...options });
-    } catch (error) {
-      last = error;
-    }
-  }
-  throw last;
+  return launchBrowser();
 }
 
 function check(zone, tool, label, actual, expected) {
@@ -87,7 +73,13 @@ async function run(zone, fixedIso, scenarios) {
   await context.close();
 }
 
-const browser = await launch();
+let browser;
+try {
+  browser = await launch();
+} catch (error) {
+  console.error(`\n✖ ${error.message}\n`);
+  process.exit(1);
+}
 
 try {
   // 1. "today" defaults: 22:00 UTC is already tomorrow in Tokyo/Sydney.
