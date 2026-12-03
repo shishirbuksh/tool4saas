@@ -71,6 +71,30 @@ if [ "${T4S_DEPLOY_REEXEC:-0}" != "1" ]; then
   exec bash "$0" "$@"
 fi
 
+# A plain `git reset --hard` restores the committed manifest.json but not
+# necessarily the asset files the previous build deleted, so @vite would throw
+# and every Blade page would return 500. Repair the build directory before the
+# preflight gate, which otherwise aborts on the missing asset.
+if [ -f public/build/manifest.json ] && command -v node >/dev/null 2>&1; then
+  if ! node -e '
+const fs = require("fs"), path = require("path");
+const manifest = JSON.parse(fs.readFileSync("public/build/manifest.json", "utf8"));
+const missing = [];
+const walk = (node) => {
+  if (Array.isArray(node)) return node.forEach(walk);
+  if (node && typeof node === "object") {
+    if (typeof node.file === "string" && !fs.existsSync(path.join("public/build", node.file))) missing.push(node.file);
+    Object.values(node).forEach(walk);
+  }
+};
+walk(manifest);
+if (missing.length) { console.error("missing: " + missing.slice(0, 5).join(", ")); process.exit(1); }
+' ; then
+    echo "🏗️  Build directory does not match its manifest — rebuilding assets..."
+    npm run build
+  fi
+fi
+
 # Preflight also verifies that every asset in public/build/manifest.json exists,
 # which catches stale build directories on the server.
 echo "🧪 Running preflight..."

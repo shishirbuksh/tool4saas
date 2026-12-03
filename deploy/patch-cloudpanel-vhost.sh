@@ -62,7 +62,7 @@ BEGIN {
       print "    # include /etc/nginx/global_settings; # disabled: Laravel SecurityHeaders owns these"
       next
     }
-    # CloudPanel's global_settings (or an older hand edit) re-adds the same
+    # CloudPanel global_settings (or an older hand edit) re-adds the same
     # headers Laravel already sends, which produces values like
     # "nosniff, nosniff". Comment every security add_header, not just two.
     if (line ~ /^[[:space:]]*add_header[[:space:]]+(X-Frame-Options|X-Content-Type-Options|X-XSS-Protection|X-Permitted-Cross-Domain-Policies|Referrer-Policy|Strict-Transport-Security|Permissions-Policy|Content-Security-Policy)[[:space:]]/) {
