@@ -259,22 +259,22 @@ async function run() {
   }
 
   // 8. The edge cache is only observable when the domain is proxied by
-  // Cloudflare. A unique query string proves the HIT belongs to this run
-  // rather than an earlier cached copy.
+  // Cloudflare. Use a bare path: HandleLegacyRedirects 301s unknown query
+  // parameters, and a redirect legitimately reports cf-cache-status: BYPASS.
   if (servedByCloudflare) {
     try {
-      const probe = `${TARGET_DOMAIN}/mortgage-calculator?edgecache=${Date.now()}`;
+      const probe = `${TARGET_DOMAIN}/age-calculator`;
       const first = await fetch(probe, { redirect: 'manual' });
       await first.text();
       const second = await fetch(probe, { redirect: 'manual' });
       await second.text();
       const cfCache = second.headers.get('cf-cache-status') || 'n/a';
       const age = Number(second.headers.get('age') || 0);
-      const cached = cfCache === 'HIT' || age > 0;
+      const cached = second.status === 200 && (cfCache === 'HIT' || age > 0);
       record(
         'HTML is cached at the edge',
         cached,
-        `cf-cache-status: ${cfCache}, Age: ${age}${cached ? '' : ' — add the Cache Rule (node deploy/cloudflare-cache.mjs --apply)'}`
+        `Status: ${second.status}, cf-cache-status: ${cfCache}, Age: ${age}${cached ? '' : ' — add the Cache Rule (node deploy/cloudflare-cache.mjs --apply)'}`
       );
     } catch (e) {
       record('HTML is cached at the edge', false, e.message);
