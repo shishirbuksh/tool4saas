@@ -233,12 +233,15 @@ async function run() {
     record('/contact Varnish Bypass', false, e.message);
   }
 
-  // 7. Cache validators: cacheable HTML must expose an ETag so browsers can
-  // revalidate (304) and so the edge has a stable key. Cloudflare drops it
-  // whenever it rewrites the body (email obfuscation, Rocket Loader,
-  // minification, HTTPS rewrites), so report that explicitly.
+  // 7. Cache validators. Cloudflare removes ETag/Last-Modified when it
+  // re-compresses a response at the edge, so probe the identity
+  // representation: a missing ETag there means the origin (or an HTML
+  // transform) rewrote the page. Edge caching is checked separately below.
   try {
-    const pageRes = await fetch(`${TARGET_DOMAIN}/mortgage-calculator`, { redirect: 'manual', headers: NO_CACHE });
+    const pageRes = await fetch(`${TARGET_DOMAIN}/mortgage-calculator`, {
+      redirect: 'manual',
+      headers: { ...NO_CACHE, 'Accept-Encoding': 'identity' },
+    });
     const body = await pageRes.text();
     const etag = pageRes.headers.get('etag') || '';
     const cfCache = pageRes.headers.get('cf-cache-status') || 'n/a';

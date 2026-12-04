@@ -163,7 +163,10 @@ defeat that, and neither is visible in the page source:
 
 Anything that rewrites the body makes Cloudflare drop the validators, because
 the bytes on the wire no longer match the origin entity. `data-cfemail` in the
-HTML is the tell-tale for Email Address Obfuscation.
+HTML is the tell-tale for Email Address Obfuscation. Cloudflare also drops
+`ETag` when it re-compresses a response at the edge, so the verifier probes the
+identity representation (`Accept-Encoding: identity`); this does not affect edge
+caching, which is verified separately.
 
 Audit the zone (read-only), then fix and purge in one step. The script reads
 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ZONE_ID` from `.env`, so no exports are
