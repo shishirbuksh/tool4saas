@@ -47,6 +47,16 @@ const SAMPLE_INPUT = {
   '/utm-builder': 'https://tool4saas.com/',
 };
 
+/** Calculators whose results must follow the currency picker. */
+const CURRENCY_PAGES = [
+  '/emi-calculator',
+  '/mortgage-calculator',
+  '/auto-loan-calculator',
+  '/debt-payoff-calculator',
+  '/retirement-calculator',
+  '/home-affordability-calculator',
+];
+
 const failures = [];
 const notes = [];
 
@@ -206,6 +216,47 @@ async function auditContact(page) {
   notes.push(`/contact POST           status=${result.type === 'opaqueredirect' ? 302 : result.status} csrf=present htmx=${htmx ? 'yes' : 'no'}`);
 }
 
+async function auditCurrency(page, path) {
+  // A shared link must preselect the currency, so ?currency= has to survive the
+  // init() validation instead of silently falling back to the default.
+  await page.goto(`${BASE}${path}?currency=${encodeURIComponent('₹')}`, { waitUntil: 'networkidle', timeout: 45000 });
+
+  const preselected = await page.evaluate(() => {
+    const select = document.querySelector('select[x-model="currencySymbol"]');
+    return select ? select.value : null;
+  });
+  if (preselected === null) {
+    fail(path, 'currency', 'currency select missing');
+    return;
+  }
+  if (preselected !== '₹') {
+    fail(path, 'currency', `?currency=₹ ignored (select shows ${JSON.stringify(preselected)})`);
+  }
+
+  // Switching the control must re-render every amount, not just the picker.
+  await page.evaluate(() => {
+    const select = document.querySelector('select[x-model="currencySymbol"]');
+    select.value = '¥';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  const switched = await page
+    .waitForFunction(
+      () => [...document.querySelectorAll('[x-text="currencySymbol"]')].some((el) => el.textContent.trim() === '¥'),
+      null,
+      { timeout: 4000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+
+  if (!switched) {
+    fail(path, 'currency', 'selecting ¥ did not update the displayed amounts');
+    return;
+  }
+
+  notes.push(`${path} currency ok (deep link + live switch)`);
+}
+
 async function main() {
   console.log(`\nClient-side audit — ${BASE}\n`);
   const browser = await launch();
@@ -231,6 +282,17 @@ async function main() {
     } finally {
       await contactPage.close();
     }
+
+    for (const path of CURRENCY_PAGES) {
+      const page = await context.newPage();
+      try {
+        await auditCurrency(page, path);
+      } catch (error) {
+        fail(path, 'currency', error.message);
+      } finally {
+        await page.close();
+      }
+    }
   } finally {
     await browser.close();
   }
@@ -238,7 +300,7 @@ async function main() {
   console.log(notes.join('\n'));
 
   if (failures.length === 0) {
-    console.log(`\n✅ ${PAGES.length} pages: no JS exceptions, CSP violations, 4xx assets or Alpine failures.\n`);
+    console.log(`\n✅ ${PAGES.length} pages + ${CURRENCY_PAGES.length} currency pickers: no JS exceptions, CSP violations, 4xx assets or Alpine failures.\n`);
     return;
   }
 

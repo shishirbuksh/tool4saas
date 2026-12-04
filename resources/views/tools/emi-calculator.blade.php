@@ -8,7 +8,7 @@
         if (params.has('principal')) { const v = parseFloat(params.get('principal')); if (!isNaN(v) && v >= 0) this.principal = v; }
         if (params.has('rate')) { const v = parseFloat(params.get('rate')); if (!isNaN(v) && v >= 0) this.rate = v; }
         if (params.has('tenure')) { const v = parseFloat(params.get('tenure')); if (!isNaN(v) && v > 0) this.tenureYears = v; }
-        if (params.has('currency')) this.currencySymbol = params.get('currency');
+        if (params.has('currency') && ['$', '€', '£', '₹', '¥'].includes(params.get('currency'))) this.currencySymbol = params.get('currency');
     },
     setPreset(principal, rate, tenure, currency) {
         this.principal = principal;
@@ -84,19 +84,10 @@
 
         {{-- Inputs Grid --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <x-numeric-field label="Loan Amount" model="principal" prefix="$" placeholder="250000" />
+            <x-numeric-field label="Loan Amount" model="principal" prefix-model="currencySymbol" placeholder="250000" />
             <x-numeric-field label="Interest Rate (% p.a.)" model="rate" suffix="%" step="0.05" placeholder="6.5" />
             <x-numeric-field label="Loan Tenure (Years)" model="tenureYears" suffix="Yrs" min="1" max="40" placeholder="20" />
-            <div class="form-control">
-                <label class="label py-1"><span class="label-text font-bold text-xs uppercase tracking-wider text-base-content/60 font-mono">Currency</span></label>
-                <select aria-label="Currency" x-model="currencySymbol" class="select select-bordered rounded-xl w-full text-sm">
-                    <option value="$">USD / CAD / AUD ($)</option>
-                    <option value="€">EUR (€)</option>
-                    <option value="£">GBP (£)</option>
-                    <option value="₹">INR (₹)</option>
-                    <option value="¥">JPY / CNY (¥)</option>
-                </select>
-            </div>
+            <x-currency-select model="currencySymbol" />
         </div>
 
         {{-- Polarity-Flipped Dark Hero Card --}}

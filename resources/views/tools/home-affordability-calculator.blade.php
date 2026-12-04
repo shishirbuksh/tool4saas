@@ -3,12 +3,14 @@
     monthlyDebt: 500,
     downPayment: 60000,
     interestRate: 6.5,
+    currencySymbol: '$',
     init() {
         const params = new URLSearchParams(window.location.search);
         if (params.has('income')) this.annualIncome = parseFloat(params.get('income')) || this.annualIncome;
         if (params.has('debt')) this.monthlyDebt = parseFloat(params.get('debt')) || this.monthlyDebt;
         if (params.has('down')) this.downPayment = parseFloat(params.get('down')) || this.downPayment;
         if (params.has('rate')) this.interestRate = parseFloat(params.get('rate')) || this.interestRate;
+        if (params.has('currency') && ['$', '€', '£', '₹', '¥'].includes(params.get('currency'))) this.currencySymbol = params.get('currency');
     },
     setPreset(income, debt, down, rate) {
         this.annualIncome = income;
@@ -39,49 +41,50 @@
             <span class="text-xs font-bold uppercase tracking-wider text-base-content/60 font-mono block mb-2">Household Income Benchmarks:</span>
             <div class="flex flex-wrap gap-2">
                 <button type="button" @click="setPreset(80000, 400, 30000, 6.5)" class="btn btn-xs rounded-full border border-base-300 bg-base-100 hover:bg-primary/20 font-mono">
-                    $80k Income ($30k Down)
+                    <span x-text="currencySymbol"></span>80k Income (<span x-text="currencySymbol"></span>30k Down)
                 </button>
                 <button type="button" @click="setPreset(120000, 500, 60000, 6.5)" class="btn btn-xs rounded-full border border-base-300 bg-base-100 hover:bg-primary/20 font-mono">
-                    $120k Income ($60k Down)
+                    <span x-text="currencySymbol"></span>120k Income (<span x-text="currencySymbol"></span>60k Down)
                 </button>
                 <button type="button" @click="setPreset(180000, 800, 100000, 6.5)" class="btn btn-xs rounded-full border border-base-300 bg-base-100 hover:bg-primary/20 font-mono">
-                    $180k Income ($100k Down)
+                    <span x-text="currencySymbol"></span>180k Income (<span x-text="currencySymbol"></span>100k Down)
                 </button>
                 <button type="button" @click="setPreset(250000, 1200, 150000, 6.2)" class="btn btn-xs rounded-full border border-base-300 bg-base-100 hover:bg-primary/20 font-mono">
-                    $250k Dual Earner ($150k Down)
+                    <span x-text="currencySymbol"></span>250k Dual Earner (<span x-text="currencySymbol"></span>150k Down)
                 </button>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
-                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-base-content/70">Gross Annual Household Income ($)</label>
-                <input aria-label="Gross Annual Household Income ($)" type="number" min="10000" step="5000" x-model="annualIncome" class="input input-bordered w-full rounded-[12px] font-bold text-sm" />
+                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-base-content/70">Gross Annual Household Income (<span x-text="currencySymbol"></span>)</label>
+                <input aria-label="Gross Annual Household Income" type="number" min="10000" step="5000" x-model="annualIncome" class="input input-bordered w-full rounded-[12px] font-bold text-sm" />
             </div>
             <div>
-                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-base-content/70">Monthly Debt Payments ($)</label>
-                <input aria-label="Monthly Debt Payments ($)" type="number" min="0" step="100" x-model="monthlyDebt" class="input input-bordered w-full rounded-[12px] font-bold text-sm" />
+                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-base-content/70">Monthly Debt Payments (<span x-text="currencySymbol"></span>)</label>
+                <input aria-label="Monthly Debt Payments" type="number" min="0" step="100" x-model="monthlyDebt" class="input input-bordered w-full rounded-[12px] font-bold text-sm" />
             </div>
             <div>
-                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-base-content/70">Available Down Payment ($)</label>
-                <input aria-label="Available Down Payment ($)" type="number" min="0" step="5000" x-model="downPayment" class="input input-bordered w-full rounded-[12px] font-bold text-sm" />
+                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-base-content/70">Available Down Payment (<span x-text="currencySymbol"></span>)</label>
+                <input aria-label="Available Down Payment" type="number" min="0" step="5000" x-model="downPayment" class="input input-bordered w-full rounded-[12px] font-bold text-sm" />
             </div>
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-base-content/70">Interest Rate (%)</label>
                 <input aria-label="Interest Rate (%)" type="number" min="1" max="15" step="0.1" x-model="interestRate" class="input input-bordered w-full rounded-[12px] font-bold text-sm" />
             </div>
+            <x-currency-select model="currencySymbol" />
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             <div class="p-6 rounded-[20px] bg-[#163300] text-white">
                 <span class="text-xs uppercase tracking-widest text-[#9fe870] font-bold font-mono">Maximum Affordable Home Price</span>
-                <p class="font-mono text-4xl font-extrabold mt-2 text-[#9fe870]" x-text="'$' + affordableHomePrice.toLocaleString()"></p>
+                <p class="font-mono text-4xl font-extrabold mt-2 text-[#9fe870]" x-text="currencySymbol + affordableHomePrice.toLocaleString()"></p>
                 <p class="text-xs text-white/70 mt-2">Based on the conservative 28/36 debt-to-income lending rule.</p>
             </div>
 
             <div class="p-6 rounded-[20px] bg-base-200/50 border border-base-300">
                 <span class="text-xs uppercase tracking-widest text-base-content/60 font-bold font-mono">Max Monthly Mortgage Payment</span>
-                <p class="font-mono text-4xl font-extrabold mt-2 text-[#163300] dark:text-[#9fe870]" x-text="'$' + Math.round(maxMonthlyHousingPayment).toLocaleString() + '/mo'"></p>
+                <p class="font-mono text-4xl font-extrabold mt-2 text-[#163300] dark:text-[#9fe870]" x-text="currencySymbol + Math.round(maxMonthlyHousingPayment).toLocaleString() + '/mo'"></p>
                 <p class="text-xs text-base-content/60 mt-2">Recommended ceiling for principal, interest, taxes, and insurance.</p>
             </div>
         </div>

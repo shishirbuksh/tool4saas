@@ -5,6 +5,7 @@
     'placeholder' => '',
     'helper' => null,
     'prefix' => null,
+    'prefixModel' => null,
     'suffix' => null,
     'min' => null,
     'max' => null,
@@ -13,6 +14,9 @@
 
 @php
     $id = $id ?? 'field-' . md5($label . $model);
+    // `prefixModel` binds the prefix to an Alpine expression (e.g. the selected
+    // currency symbol) instead of a fixed string.
+    $hasPrefix = $prefix !== null || $prefixModel !== null;
 @endphp
 
 <div class="form-control w-full">
@@ -21,7 +25,9 @@
     </label>
 
     <div class="relative flex items-center">
-        @if($prefix)
+        @if($prefixModel)
+            <span class="absolute left-3 text-sm text-base-content/50 pointer-events-none font-medium" x-text="{{ $prefixModel }}"></span>
+        @elseif($prefix)
             <span class="absolute left-3 text-sm text-base-content/50 pointer-events-none font-medium">{{ $prefix }}</span>
         @endif
 
@@ -34,7 +40,7 @@
             @if($max !== null) max="{{ $max }}" @endif
             placeholder="{{ $placeholder }}"
             @if($model) x-model.number="{{ $model }}" @endif
-            {{ $attributes->merge(['class' => 'input input-bordered w-full rounded-xl ' . ($prefix ? 'pl-8 ' : '') . ($suffix ? 'pr-8 ' : '')]) }}
+            {{ $attributes->merge(['class' => 'input input-bordered w-full rounded-xl ' . ($hasPrefix ? 'pl-8 ' : '') . ($suffix ? 'pr-8 ' : '')]) }}
         />
 
         @if($suffix)

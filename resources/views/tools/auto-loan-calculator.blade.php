@@ -5,6 +5,7 @@
     taxRate: 6.5,
     interestRate: 5.9,
     termMonths: 60,
+    currencySymbol: '$',
     init() {
         const params = new URLSearchParams(window.location.search);
         if (params.has('price')) this.price = parseFloat(params.get('price')) || this.price;
@@ -13,6 +14,7 @@
         if (params.has('tax')) this.taxRate = parseFloat(params.get('tax')) || this.taxRate;
         if (params.has('rate')) this.interestRate = parseFloat(params.get('rate')) || this.interestRate;
         if (params.has('term')) this.termMonths = parseInt(params.get('term'), 10) || this.termMonths;
+        if (params.has('currency') && ['$', '€', '£', '₹', '¥'].includes(params.get('currency'))) this.currencySymbol = params.get('currency');
     },
     setPreset(price, down, tradeIn, tax, rate, term) {
         this.price = price;
@@ -66,25 +68,25 @@
             <span class="text-xs font-bold uppercase tracking-wider text-base-content/60 font-mono block mb-2">Popular Auto Loan Scenarios:</span>
             <div class="flex flex-wrap gap-2">
                 <button type="button" @click="setPreset(30000, 4000, 2000, 6.0, 5.5, 60)" class="btn btn-xs rounded-full border border-base-300 bg-base-100 hover:bg-primary/20 font-mono">
-                    New Sedan ($30k / 60 Mos @ 5.5%)
+                    New Sedan (<span x-text="currencySymbol"></span>30k / 60 Mos @ 5.5%)
                 </button>
                 <button type="button" @click="setPreset(18000, 2500, 1000, 6.0, 6.9, 48)" class="btn btn-xs rounded-full border border-base-300 bg-base-100 hover:bg-primary/20 font-mono">
-                    Used Car ($18k / 48 Mos @ 6.9%)
+                    Used Car (<span x-text="currencySymbol"></span>18k / 48 Mos @ 6.9%)
                 </button>
                 <button type="button" @click="setPreset(45000, 7000, 3000, 7.0, 5.9, 72)" class="btn btn-xs rounded-full border border-base-300 bg-base-100 hover:bg-primary/20 font-mono">
-                    Family SUV ($45k / 72 Mos @ 5.9%)
+                    Family SUV (<span x-text="currencySymbol"></span>45k / 72 Mos @ 5.9%)
                 </button>
                 <button type="button" @click="setPreset(25000, 0, 0, 6.5, 6.5, 60)" class="btn btn-xs rounded-full border border-base-300 bg-base-100 hover:bg-primary/20 font-mono">
-                    Zero Down ($25k / 60 Mos @ 6.5%)
+                    Zero Down (<span x-text="currencySymbol"></span>25k / 60 Mos @ 6.5%)
                 </button>
             </div>
         </div>
 
         {{-- Inputs Grid --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <div class="p-5 rounded-3xl bg-base-200/60 border border-base-300">
                 <label for="car-price" class="block text-xs font-bold uppercase tracking-wider text-base-content/70 mb-2">
-                    Vehicle Price ($)
+                    Vehicle Price (<span x-text="currencySymbol"></span>)
                 </label>
                 <input
                     id="car-price"
@@ -99,7 +101,7 @@
 
             <div class="p-5 rounded-3xl bg-base-200/60 border border-base-300">
                 <label for="car-down" class="block text-xs font-bold uppercase tracking-wider text-base-content/70 mb-2">
-                    Down Payment ($)
+                    Down Payment (<span x-text="currencySymbol"></span>)
                 </label>
                 <input
                     id="car-down"
@@ -114,7 +116,7 @@
 
             <div class="p-5 rounded-3xl bg-base-200/60 border border-base-300">
                 <label for="car-trade" class="block text-xs font-bold uppercase tracking-wider text-base-content/70 mb-2">
-                    Trade-In Value ($)
+                    Trade-In Value (<span x-text="currencySymbol"></span>)
                 </label>
                 <input
                     id="car-trade"
@@ -173,6 +175,10 @@
                 />
                 <span class="text-[11px] text-base-content/50 mt-1 block">State &amp; local sales tax</span>
             </div>
+
+            <div class="p-5 rounded-3xl bg-base-200/60 border border-base-300 flex items-center">
+                <x-currency-select model="currencySymbol" />
+            </div>
         </div>
 
         {{-- Results Highlight Card (Wise Polarity-Flipped Dark Surface) --}}
@@ -180,25 +186,25 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-center sm:text-left">
                 <div>
                     <span class="block text-xs uppercase tracking-wider text-[#868685] font-mono">Monthly Payment</span>
-                    <span class="text-4xl sm:text-5xl font-black text-primary tabular-nums mt-1 block" x-text="'$' + Math.round(monthlyPayment).toLocaleString()"></span>
+                    <span class="text-4xl sm:text-5xl font-black text-primary tabular-nums mt-1 block" x-text="currencySymbol + Math.round(monthlyPayment).toLocaleString()"></span>
                     <span class="text-xs text-[#868685] mt-1 block">Principal + Interest per month</span>
                 </div>
 
                 <div>
                     <span class="block text-xs uppercase tracking-wider text-[#868685] font-mono">Total Loan Amount</span>
-                    <span class="text-3xl sm:text-4xl font-black text-white tabular-nums mt-1 block" x-text="'$' + Math.round(loanAmount).toLocaleString()"></span>
+                    <span class="text-3xl sm:text-4xl font-black text-white tabular-nums mt-1 block" x-text="currencySymbol + Math.round(loanAmount).toLocaleString()"></span>
                     <span class="text-xs text-[#868685] mt-1 block">Financed with tax</span>
                 </div>
 
                 <div>
                     <span class="block text-xs uppercase tracking-wider text-[#868685] font-mono">Total Interest</span>
-                    <span class="text-3xl sm:text-4xl font-black text-white tabular-nums mt-1 block" x-text="'$' + Math.round(totalInterest).toLocaleString()"></span>
+                    <span class="text-3xl sm:text-4xl font-black text-white tabular-nums mt-1 block" x-text="currencySymbol + Math.round(totalInterest).toLocaleString()"></span>
                     <span class="text-xs text-[#868685] mt-1 block">Cost of borrowing</span>
                 </div>
 
                 <div>
                     <span class="block text-xs uppercase tracking-wider text-[#868685] font-mono">Total Cost</span>
-                    <span class="text-3xl sm:text-4xl font-black text-primary tabular-nums mt-1 block" x-text="'$' + Math.round(totalCost).toLocaleString()"></span>
+                    <span class="text-3xl sm:text-4xl font-black text-primary tabular-nums mt-1 block" x-text="currencySymbol + Math.round(totalCost).toLocaleString()"></span>
                     <span class="text-xs text-[#868685] mt-1 block">Everything out-of-pocket</span>
                 </div>
             </div>
