@@ -11,6 +11,7 @@
     "audit:client": "node deploy/audit-client.mjs",
     "audit:global": "node deploy/audit-global.mjs",
     "audit:seo": "node deploy/audit-seo.mjs",
+    "cf:cache": "node deploy/cloudflare-cache.mjs",
     "fx:snapshot": "node deploy/build-fx-snapshot.mjs"
   },
   "dependencies": {

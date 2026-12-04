@@ -149,6 +149,63 @@ Three caches sit in front of PHP: **OPcache** (cleared by an FPM reload),
 dashboard). A deploy can land perfectly and still look stale until all three
 are cleared.
 
+### 4.2 Cloudflare edge cache and the ETag
+
+The origin sends `Cache-Control: public, max-age=300, s-maxage=3600` plus a
+strong `ETag` on every safe 200 HTML response. Two Cloudflare behaviours can
+defeat that, and neither is visible in the page source:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `ETag` and `Last-Modified` missing on HTML, present on CSS/JS | Cloudflare rewrote the HTML body (Email Obfuscation, Rocket Loader, HTML minification, Automatic HTTPS Rewrites) | turn those features off |
+| `cf-cache-status: DYNAMIC` on HTML | no Cache Rule matches HTML | create the rule below |
+| `cf-cache-status: BYPASS` on HTML | a rule/preference explicitly bypasses caching | inspect the rule order |
+
+Anything that rewrites the body makes Cloudflare drop the validators, because
+the bytes on the wire no longer match the origin entity. `data-cfemail` in the
+HTML is the tell-tale for Email Address Obfuscation.
+
+Audit the zone (read-only), then fix and purge in one step. The script reads
+`CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ZONE_ID` from `.env`, so no exports are
+needed:
+
+```bash
+cd "$APP_DIR"
+node deploy/cloudflare-cache.mjs          # read-only audit
+node deploy/cloudflare-cache.mjs --apply  # turn off transforms, add the rule, purge
+node deploy/cloudflare-cache.mjs --purge  # purge only (used after a deploy)
+```
+
+Token scopes: **Zone Read**, **Zone Settings Edit**, **Cache Rules Edit**,
+**Cache Purge** (add **Zone Rulesets Edit** for `--apply`).
+
+`--apply` turns off the HTML transforms, removes any response-header rule that
+deletes `ETag`, adds the `HTML edge cache (Tool4SaaS)` Cache Rule, and purges
+the zone. The rule is:
+
+- **Expression:** `GET` and not `/contact`, `/api`, `/build/`, `/og/`, `/cdn-cgi/`, and no `.` in the path
+- **Cache eligibility:** eligible (`cache: true`)
+- **Edge TTL:** respect origin (`s-maxage=3600`)
+- **Browser TTL:** override origin, 300 s
+
+Equivalent dashboard steps: **Caching → Cache Rules → Create rule** with the
+same expression, **Speed → Optimization** (Rocket Loader, HTML minification
+off), **Security → Settings** (Email Address Obfuscation off) and **SSL/TLS →
+Edge Certificates** (Automatic HTTPS Rewrites off). Then **Caching → Purge
+Everything**.
+
+Verification (the second request must be a HIT with `Age > 0`):
+
+```bash
+curl -sI https://tool4saas.com/mortgage-calculator | grep -iE 'etag|cf-cache-status|age|cache-control'
+```
+
+`deploy/verify-production-deployment.mjs` checks both the ETag and the edge
+cache, and names Cloudflare rewriting when the ETag is missing.
+
+Store `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` in `.env` so every deploy
+purges the edge automatically.
+
 ## 5. Required nginx state (CloudPanel)
 
 Apply the per-site patch (backs up the vhost, tests the config, rolls back on

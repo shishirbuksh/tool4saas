@@ -48,11 +48,13 @@ async function run() {
   // 1. Homepage HTTP 200, canonical & SEO verification
   const requiredAssets = expectedBuildAssets();
   let homepageHtml = '';
+  let servedByCloudflare = false;
 
   try {
     const res = await fetch(`${TARGET_DOMAIN}/`, { redirect: 'manual', headers: NO_CACHE });
     const text = await res.text();
     homepageHtml = text;
+    servedByCloudflare = Boolean(res.headers.get('cf-ray'));
     const is200 = res.status === 200;
     const hasCanonical = text.includes('rel="canonical"') && text.includes(`href="${TARGET_DOMAIN}/"`);
     const hasHero = text.includes('Tool4SaaS') && text.includes('<h1');
@@ -232,13 +234,48 @@ async function run() {
   }
 
   // 7. Cache validators: cacheable HTML must expose an ETag so browsers can
-  // revalidate (304) and so the edge has a stable key.
+  // revalidate (304) and so the edge has a stable key. Cloudflare drops it
+  // whenever it rewrites the body (email obfuscation, Rocket Loader,
+  // minification, HTTPS rewrites), so report that explicitly.
   try {
     const pageRes = await fetch(`${TARGET_DOMAIN}/mortgage-calculator`, { redirect: 'manual', headers: NO_CACHE });
+    const body = await pageRes.text();
     const etag = pageRes.headers.get('etag') || '';
-    record('HTML carries an ETag', pageRes.status === 200 && etag.length > 0, `Status: ${pageRes.status}, ETag: ${etag || 'missing'}`);
+    const cfCache = pageRes.headers.get('cf-cache-status') || 'n/a';
+    const obfuscated = (body.match(/data-cfemail/g) || []).length;
+    const reason = etag
+      ? ''
+      : `, cf=${cfCache}${obfuscated ? `, Cloudflare rewrote ${obfuscated} email addresses` : ''}`;
+    record(
+      'HTML carries an ETag',
+      pageRes.status === 200 && etag.length > 0,
+      `Status: ${pageRes.status}, ETag: ${etag || 'missing'}${reason}`
+    );
   } catch (e) {
     record('HTML carries an ETag', false, e.message);
+  }
+
+  // 8. The edge cache is only observable when the domain is proxied by
+  // Cloudflare. A unique query string proves the HIT belongs to this run
+  // rather than an earlier cached copy.
+  if (servedByCloudflare) {
+    try {
+      const probe = `${TARGET_DOMAIN}/mortgage-calculator?edgecache=${Date.now()}`;
+      const first = await fetch(probe, { redirect: 'manual' });
+      await first.text();
+      const second = await fetch(probe, { redirect: 'manual' });
+      await second.text();
+      const cfCache = second.headers.get('cf-cache-status') || 'n/a';
+      const age = Number(second.headers.get('age') || 0);
+      const cached = cfCache === 'HIT' || age > 0;
+      record(
+        'HTML is cached at the edge',
+        cached,
+        `cf-cache-status: ${cfCache}, Age: ${age}${cached ? '' : ' — add the Cache Rule (node deploy/cloudflare-cache.mjs --apply)'}`
+      );
+    } catch (e) {
+      record('HTML is cached at the edge', false, e.message);
+    }
   }
 
   const total = testResults.length;
