@@ -30,6 +30,8 @@ yarn-error.log*
 # Whitelist application blog data
 !/storage/app/blog/
 !/storage/app/dates.json
+# Blog JSON is compiled to PHP by `php artisan blog:compile` at deploy time.
+/storage/app/blog/compiled-*.php
 
 # Bootstrap cache handling
 /bootstrap/cache/*.php

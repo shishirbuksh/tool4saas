@@ -15,6 +15,9 @@ final class BlogService
     /** @var list<BlogPostDTO>|null */
     private ?array $posts = null;
 
+    /** @var list<BlogPostDTO>|null */
+    private ?array $linkingPosts = null;
+
     /**
      * @return list<BlogPillarDTO>
      */
@@ -75,52 +78,54 @@ final class BlogService
      */
     public function getGuideRecommendationForTool(string $toolSlug, string $categoryId): ?array
     {
+        $linkPosts = $this->getLinkingPosts();
+
+        /** @var array<string, BlogPostDTO> $pillarPosts */
+        $pillarPosts = [];
+        /** @var array<string, list<BlogPostDTO>> $clustersByPillar */
+        $clustersByPillar = [];
+
+        foreach ($linkPosts as $linkPost) {
+            if ($linkPost->kind === 'pillar') {
+                $pillarPosts[$linkPost->pillar] = $linkPost;
+
+                continue;
+            }
+
+            if (! $linkPost->isNoindex) {
+                $clustersByPillar[$linkPost->pillar][] = $linkPost;
+            }
+        }
+
         // 1. Direct pillar match
         $pillar = $this->getPillarByToolSlug($toolSlug);
         if ($pillar !== null) {
-            $pillarPost = $this->getPillarPost($pillar->pillar);
-            $clusters = array_values(array_filter(
-                $this->getClustersForPillar($pillar->pillar),
-                fn (BlogPostDTO $c): bool => ! $c->isNoindex
-            ));
-
-            /** @var list<array{title: string, url: string}> $relPosts */
-            $relPosts = array_map(fn (BlogPostDTO $c): array => [
-                'title' => $c->title,
-                'url' => url('/blog/'.$pillar->pillar.'/'.$c->slug),
-            ], array_slice($clusters, 0, 5));
-
-            return [
-                'title' => $pillar->title,
-                'description' => $pillar->description,
-                'url' => url('/blog/'.$pillar->pillar),
-                'badge' => 'Comprehensive Guide & Tutorial Hub',
-                'readingMinutes' => $pillarPost !== null ? $pillarPost->readingMinutes : 10,
-                'pillarSlug' => $pillar->pillar,
-                'relatedPosts' => $relPosts,
-            ];
+            return $this->buildRecommendation(
+                $pillar->title,
+                $pillar->description,
+                '/blog/'.$pillar->pillar,
+                'Comprehensive Guide & Tutorial Hub',
+                isset($pillarPosts[$pillar->pillar]) ? $pillarPosts[$pillar->pillar]->readingMinutes : 10,
+                $pillar->pillar,
+                $clustersByPillar[$pillar->pillar] ?? [],
+            );
         }
 
         // 2. Direct post match in toolSlugs
-        foreach ($this->getAllPosts() as $post) {
-            if (! $post->isNoindex && in_array($toolSlug, $post->toolSlugs, true)) {
-                $rel = $this->getRelatedPosts($post, 3);
-                /** @var list<array{title: string, url: string}> $relPosts */
-                $relPosts = array_map(fn (BlogPostDTO $c): array => [
-                    'title' => $c->title,
-                    'url' => $c->kind === 'pillar' ? url('/blog/'.$c->pillar) : url('/blog/'.$c->pillar.'/'.$c->slug),
-                ], $rel);
-
-                return [
-                    'title' => $post->title,
-                    'description' => $post->description,
-                    'url' => $post->kind === 'pillar' ? url('/blog/'.$post->pillar) : url('/blog/'.$post->pillar.'/'.$post->slug),
-                    'badge' => 'Step-by-Step Technical Tutorial',
-                    'readingMinutes' => $post->readingMinutes,
-                    'pillarSlug' => $post->pillar,
-                    'relatedPosts' => $relPosts,
-                ];
+        foreach ($linkPosts as $post) {
+            if ($post->isNoindex || ! in_array($toolSlug, $post->toolSlugs, true)) {
+                continue;
             }
+
+            return $this->buildRecommendation(
+                $post->title,
+                $post->description,
+                $this->postUrl($post),
+                'Step-by-Step Technical Tutorial',
+                $post->readingMinutes,
+                $post->pillar,
+                $this->orderedRelated($post, $pillarPosts, $clustersByPillar, 3),
+            );
         }
 
         // 3. Category & Tool Override Mapping for Deep Topical Reverse-Silo
@@ -166,30 +171,130 @@ final class BlogService
         $fallbackPillar = $this->getPillar($targetPillarSlug);
 
         if ($fallbackPillar !== null) {
-            $pillarPost = $this->getPillarPost($fallbackPillar->pillar);
-            $clusters = array_values(array_filter(
-                $this->getClustersForPillar($fallbackPillar->pillar),
-                fn (BlogPostDTO $c): bool => ! $c->isNoindex
-            ));
-
-            /** @var list<array{title: string, url: string}> $relPosts */
-            $relPosts = array_map(fn (BlogPostDTO $c): array => [
-                'title' => $c->title,
-                'url' => url('/blog/'.$fallbackPillar->pillar.'/'.$c->slug),
-            ], array_slice($clusters, 0, 5));
-
-            return [
-                'title' => $fallbackPillar->title,
-                'description' => $fallbackPillar->description,
-                'url' => url('/blog/'.$fallbackPillar->pillar),
-                'badge' => 'Recommended Reference Guide',
-                'readingMinutes' => $pillarPost !== null ? $pillarPost->readingMinutes : 10,
-                'pillarSlug' => $fallbackPillar->pillar,
-                'relatedPosts' => $relPosts,
-            ];
+            return $this->buildRecommendation(
+                $fallbackPillar->title,
+                $fallbackPillar->description,
+                '/blog/'.$fallbackPillar->pillar,
+                'Recommended Reference Guide',
+                isset($pillarPosts[$fallbackPillar->pillar]) ? $pillarPosts[$fallbackPillar->pillar]->readingMinutes : 10,
+                $fallbackPillar->pillar,
+                $clustersByPillar[$fallbackPillar->pillar] ?? [],
+            );
         }
 
         return null;
+    }
+
+    /**
+     * Cross-linking index: the compiled PHP array when it is fresh, otherwise
+     * the full posts list (so local development never depends on a build step).
+     *
+     * @return list<BlogPostDTO>
+     */
+    public function getLinkingPosts(): array
+    {
+        if ($this->linkingPosts !== null) {
+            return $this->linkingPosts;
+        }
+
+        $compiled = storage_path('app/blog/compiled-index.php');
+        $source = storage_path('app/blog/posts.json');
+
+        if (is_file($compiled) && (! is_file($source) || filemtime($compiled) >= filemtime($source))) {
+            /** @var mixed $data */
+            $data = require $compiled;
+            $rawPosts = is_array($data) && isset($data['posts']) && is_array($data['posts']) ? $data['posts'] : [];
+
+            /** @var list<array<string, mixed>> $rawPosts */
+            $rawPosts = array_values(array_filter($rawPosts, 'is_array'));
+
+            return $this->linkingPosts = array_map(
+                static fn (array $post): BlogPostDTO => BlogPostDTO::fromArray($post),
+                $rawPosts
+            );
+        }
+
+        return $this->linkingPosts = $this->getAllPosts();
+    }
+
+    /**
+     * @param  list<BlogPostDTO>  $related
+     * @return array{
+     *     title: string,
+     *     description: string,
+     *     url: string,
+     *     badge: string,
+     *     readingMinutes: int,
+     *     pillarSlug: string,
+     *     relatedPosts: list<array{title: string, url: string}>
+     * }
+     */
+    private function buildRecommendation(
+        string $title,
+        string $description,
+        string $path,
+        string $badge,
+        int $readingMinutes,
+        string $pillarSlug,
+        array $related,
+    ): array {
+        /** @var list<array{title: string, url: string}> $relPosts */
+        $relPosts = array_map(fn (BlogPostDTO $post): array => [
+            'title' => $post->title,
+            'url' => $this->postUrl($post),
+        ], array_slice($related, 0, 5));
+
+        return [
+            'title' => $title,
+            'description' => $description,
+            'url' => url($path),
+            'badge' => $badge,
+            'readingMinutes' => $readingMinutes,
+            'pillarSlug' => $pillarSlug,
+            'relatedPosts' => $relPosts,
+        ];
+    }
+
+    private function postUrl(BlogPostDTO $post): string
+    {
+        return $post->kind === 'pillar'
+            ? url('/blog/'.$post->pillar)
+            : url('/blog/'.$post->pillar.'/'.$post->slug);
+    }
+
+    /**
+     * @param  array<string, BlogPostDTO>  $pillarPosts
+     * @param  array<string, list<BlogPostDTO>>  $clustersByPillar
+     * @return list<BlogPostDTO>
+     */
+    private function orderedRelated(
+        BlogPostDTO $post,
+        array $pillarPosts,
+        array $clustersByPillar,
+        int $limit,
+    ): array {
+        $related = [];
+
+        if ($post->kind !== 'pillar' && isset($pillarPosts[$post->pillar])) {
+            $related[] = $pillarPosts[$post->pillar];
+        }
+
+        $explicit = [];
+        $rest = [];
+
+        foreach ($clustersByPillar[$post->pillar] ?? [] as $candidate) {
+            if ($candidate->slug === $post->slug) {
+                continue;
+            }
+
+            if (in_array($candidate->slug, $post->relatedSlugs, true)) {
+                $explicit[] = $candidate;
+            } else {
+                $rest[] = $candidate;
+            }
+        }
+
+        return array_slice(array_merge($related, $explicit, $rest), 0, $limit);
     }
 
     /**
@@ -199,6 +304,23 @@ final class BlogService
     {
         if ($this->posts !== null) {
             return $this->posts;
+        }
+
+        $compiled = storage_path('app/blog/compiled-posts.php');
+        $source = storage_path('app/blog/posts.json');
+
+        if (is_file($compiled) && (! is_file($source) || filemtime($compiled) >= filemtime($source))) {
+            /** @var mixed $data */
+            $data = require $compiled;
+            $rawPosts = is_array($data) && isset($data['posts']) && is_array($data['posts']) ? $data['posts'] : [];
+
+            /** @var list<array<string, mixed>> $rawPosts */
+            $rawPosts = array_values(array_filter($rawPosts, 'is_array'));
+
+            return $this->posts = array_map(
+                static fn (array $post): BlogPostDTO => BlogPostDTO::fromArray($post),
+                $rawPosts
+            );
         }
 
         $path = storage_path('app/blog/posts.json');

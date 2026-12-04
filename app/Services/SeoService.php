@@ -332,7 +332,13 @@ final class SeoService
                 '@type' => 'Organization',
                 '@id' => "{$base}/#organization",
                 'name' => 'Tool4SaaS Editorial & Engineering Team',
-                'url' => "{$base}/about",
+                'url' => "{$base}/author",
+            ],
+            'reviewedBy' => [
+                '@type' => 'Organization',
+                '@id' => "{$base}/#organization",
+                'name' => 'Tool4SaaS Editorial & Engineering Team',
+                'url' => "{$base}/author",
             ],
             'provider' => [
                 '@type' => 'Organization',
@@ -347,9 +353,40 @@ final class SeoService
         }
 
         $graph = [
+            [
+                '@type' => 'WebPage',
+                '@id' => "{$url}#webpage",
+                'url' => $url,
+                'name' => $tool->title,
+                'description' => self::stripMarkdown($tool->description),
+                'inLanguage' => 'en',
+                'datePublished' => $datePublished,
+                'dateModified' => $dateModified,
+                'author' => [
+                    '@type' => 'Organization',
+                    '@id' => "{$base}/#organization",
+                    'name' => 'Tool4SaaS Editorial & Engineering Team',
+                    'url' => "{$base}/author",
+                ],
+                'reviewedBy' => [
+                    '@type' => 'Organization',
+                    '@id' => "{$base}/#organization",
+                    'name' => 'Tool4SaaS Editorial & Engineering Team',
+                    'url' => "{$base}/author",
+                ],
+                'isPartOf' => [
+                    '@type' => 'WebSite',
+                    '@id' => "{$base}/#website",
+                    'name' => 'Tool4SaaS',
+                    'url' => "{$base}/",
+                ],
+                'mainEntity' => ['@id' => "{$url}#webapp"],
+                'breadcrumb' => ['@id' => "{$url}#breadcrumb"],
+            ],
             $webAppEntity,
             [
                 '@type' => 'BreadcrumbList',
+                '@id' => "{$url}#breadcrumb",
                 'itemListElement' => [
                     [
                         '@type' => 'ListItem',
@@ -430,9 +467,9 @@ final class SeoService
                     'url' => $base,
                     'logo' => [
                         '@type' => 'ImageObject',
-                        'url' => "{$base}/og/home.png",
-                        'width' => 1200,
-                        'height' => 630,
+                        'url' => "{$base}/icon-512.png",
+                        'width' => 512,
+                        'height' => 512,
                     ],
                 ],
                 'mainEntityOfPage' => [
@@ -511,9 +548,15 @@ final class SeoService
                     'url' => "{$base}/",
                     'logo' => [
                         '@type' => 'ImageObject',
-                        'url' => "{$base}/og/home.png",
-                        'width' => 1200,
-                        'height' => 630,
+                        'url' => "{$base}/icon-512.png",
+                        'width' => 512,
+                        'height' => 512,
+                    ],
+                    'contactPoint' => [
+                        '@type' => 'ContactPoint',
+                        'contactType' => 'customer support',
+                        'url' => "{$base}/contact",
+                        'availableLanguage' => ['English'],
                     ],
                 ],
             ],

@@ -231,6 +231,16 @@ async function run() {
     record('/contact Varnish Bypass', false, e.message);
   }
 
+  // 7. Cache validators: cacheable HTML must expose an ETag so browsers can
+  // revalidate (304) and so the edge has a stable key.
+  try {
+    const pageRes = await fetch(`${TARGET_DOMAIN}/mortgage-calculator`, { redirect: 'manual', headers: NO_CACHE });
+    const etag = pageRes.headers.get('etag') || '';
+    record('HTML carries an ETag', pageRes.status === 200 && etag.length > 0, `Status: ${pageRes.status}, ETag: ${etag || 'missing'}`);
+  } catch (e) {
+    record('HTML carries an ETag', false, e.message);
+  }
+
   const total = testResults.length;
   const passed = testResults.filter((r) => r.status === 'PASS').length;
   console.log('\n====================================================================');

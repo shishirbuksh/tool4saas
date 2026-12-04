@@ -89,6 +89,12 @@ bash deploy/preflight.sh
 
 # 5. Laravel Production Optimization Caches
 echo "⚡ [6/8] Warming production caches (config, routes, views)..."
+
+# Compile the blog JSON into PHP arrays first: every tool/category page reads
+# the cross-link index, and requiring an OPcache-cached array avoids decoding
+# the 2.4 MB posts.json on each request.
+"$PHP_BIN" artisan blog:compile || echo "⚠️  blog:compile skipped (blog will fall back to JSON)."
+
 "$PHP_BIN" artisan config:clear
 "$PHP_BIN" artisan route:clear
 "$PHP_BIN" artisan view:clear
@@ -106,6 +112,30 @@ fi
 # 6. Purge Varnish cache (if active) so updated pages & assets serve immediately
 if command -v varnishadm &> /dev/null; then
     varnishadm "ban req.url ~ ^/" 2>/dev/null && echo "🧹 Varnish cache purged." || true
+fi
+
+# 6.5 Purge the Cloudflare edge when API credentials are configured. HTML is
+# cached at the edge (Cache Rule), so a deploy that only bans Varnish would
+# keep serving yesterday's pages until the Edge TTL expired.
+CF_TOKEN="${CLOUDFLARE_API_TOKEN:-}"
+CF_ZONE="${CLOUDFLARE_ZONE_ID:-}"
+if [ -z "$CF_TOKEN" ] && [ -f .env ]; then
+    CF_TOKEN="$(grep -E '^CLOUDFLARE_API_TOKEN=' .env | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')"
+fi
+if [ -z "$CF_ZONE" ] && [ -f .env ]; then
+    CF_ZONE="$(grep -E '^CLOUDFLARE_ZONE_ID=' .env | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')"
+fi
+if [ -n "$CF_TOKEN" ] && [ -n "$CF_ZONE" ]; then
+    if curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/${CF_ZONE}/purge_cache" \
+        -H "Authorization: Bearer ${CF_TOKEN}" \
+        -H "Content-Type: application/json" \
+        --data '{"purge_everything":true}' >/dev/null 2>&1; then
+        echo "🧹 Cloudflare edge cache purged."
+    else
+        echo "⚠️  Cloudflare purge failed (check CLOUDFLARE_API_TOKEN / CLOUDFLARE_ZONE_ID)."
+    fi
+else
+    echo "ℹ️  Cloudflare purge skipped (CLOUDFLARE_API_TOKEN / CLOUDFLARE_ZONE_ID not set)."
 fi
 
 # 7. IndexNow Instant Search Engine Notification

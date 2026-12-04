@@ -1,4 +1,5 @@
 import Alpine from "alpinejs";
+import { onCLS, onINP, onLCP } from "web-vitals";
 
 window.Alpine = Alpine;
 
@@ -280,5 +281,45 @@ if (document.querySelector("[hx-post],[hx-get],[hx-put],[hx-delete]")) {
     htmx.process(document.body);
   });
 }
+
+/**
+ * Core Web Vitals field data.
+ *
+ * Reported to GA4 only when the visitor granted analytics consent, so no
+ * measurement hits are sent under the denied-by-default Consent Mode state.
+ * Values are sent as a single `web_vitals` event per metric (LCP, INP, CLS)
+ * after the metric is finalized, which keeps the main thread free.
+ */
+const analyticsConsentGranted = () => {
+  try {
+    const consent = JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) || "null");
+    return Boolean(consent && consent.analytics_storage === "granted");
+  } catch {
+    return false;
+  }
+};
+
+const reportWebVital = (metric) => {
+  if (typeof window.gtag !== "function" || !analyticsConsentGranted()) {
+    return;
+  }
+
+  window.gtag("event", "web_vitals", {
+    event_category: "Web Vitals",
+    event_label: metric.id,
+    // GA4 custom metrics must be integers; CLS is a small fraction, so it is
+    // scaled by 1000 (a CLS of 0.1 is reported as 100).
+    value: Math.round(metric.name === "CLS" ? metric.value * 1000 : metric.value),
+    metric_name: metric.name,
+    metric_value: metric.value,
+    metric_delta: metric.delta,
+    metric_rating: metric.rating,
+    non_interaction: true,
+  });
+};
+
+onLCP(reportWebVital);
+onINP(reportWebVital);
+onCLS(reportWebVital);
 
 Alpine.start();

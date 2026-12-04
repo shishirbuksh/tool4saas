@@ -41,7 +41,17 @@
         $gaId = trim((string) config('site.ga_id', ''));
         $fundingChoicesId = trim((string) config('site.funding_choices_id', ''));
         $cspNonce = request()->attributes->get('csp_nonce');
+        $googleVerification = trim((string) config('site.google_verification', ''));
+        $bingVerification = trim((string) config('site.bing_verification', ''));
     @endphp
+
+    {{-- Search engine ownership verification (rendered only when configured) --}}
+    @if($googleVerification !== '')
+        <meta name="google-site-verification" content="{{ $googleVerification }}">
+    @endif
+    @if($bingVerification !== '')
+        <meta name="msvalidate.01" content="{{ $bingVerification }}">
+    @endif
 
     {{-- Google AdSense verification meta & loader (excluded on error views) --}}
     @if($adsenseClient !== '')
@@ -99,30 +109,14 @@
 
     {{-- Agentic Browsing & LLM Discovery --}}
     <link rel="alternate" type="text/plain" href="{{ url('/llms.txt') }}" title="LLM Context">
+    <link rel="alternate" type="application/rss+xml" href="{{ url('/rss.xml') }}" title="Tool4SaaS Blog RSS">
 
-    {{-- DNS Prefetch & Preconnect for High-Speed Connection Setup --}}
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com">
-    <link rel="dns-prefetch" href="https://fonts.gstatic.com">
+    {{-- Self-hosted variable fonts: preload the two faces used above the fold --}}
+    <link rel="preload" href="{{ asset('fonts/inter-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('fonts/manrope-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
+
+    {{-- AdSense is the only remaining third-party connection at parse time --}}
     <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    {{-- Non-Blocking Asynchronous Typography Loading (Zero Render Blocking & Zero CSP Violations) --}}
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@700;800;900&display=swap" media="print" id="gfonts-css">
-    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
-        (function() {
-            var gf = document.getElementById('gfonts-css');
-            if (!gf) return;
-            if (gf.sheet) {
-                gf.media = 'all';
-            } else {
-                gf.addEventListener('load', function() { gf.media = 'all'; }, { once: true });
-            }
-        })();
-    </script>
-    <noscript>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@700;800;900&display=swap">
-    </noscript>
 
     @stack('seo')
 

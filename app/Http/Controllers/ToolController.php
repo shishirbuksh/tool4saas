@@ -35,6 +35,10 @@ final class ToolController
         $jsonLd = $this->seo->buildToolJsonLd($tool, $baseUrl);
         $guideCallout = $this->blogService->getGuideRecommendationForTool($tool->slug, $tool->category);
 
+        /** @var array<string, array{modified?: string, published?: string}> $toolDates */
+        $toolDates = (array) config('dates.tool_dates', []);
+        $reviewedOn = (string) ($toolDates[$tool->slug]['modified'] ?? '');
+
         return view('pages.tool', [
             'tool' => $tool,
             'category' => $category,
@@ -48,6 +52,7 @@ final class ToolController
             'canonical' => "{$baseUrl}/{$tool->slug}",
             'isNoindex' => ! $tool->isIndexable(),
             'guideCallout' => $guideCallout,
+            'reviewedOn' => $reviewedOn,
         ]);
     }
 }

@@ -6,6 +6,7 @@
     'relatedHeading' => 'More Utilities',
     'ymylType' => null,
     'guideCallout' => null,
+    'reviewedOn' => null,
 ])
 
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14">
@@ -230,6 +231,12 @@
         </div>
         <div>
             <h2 class="font-bold text-sm text-base-content font-display">Tool4SaaS Editorial &amp; Engineering Team</h2>
+            @if(!empty($reviewedOn))
+                <p class="text-[11px] uppercase tracking-wider text-base-content/50 mt-1 font-semibold">
+                    Last updated
+                    <time datetime="{{ $reviewedOn }}">{{ \Illuminate\Support\Carbon::parse($reviewedOn)->format('F j, Y') }}</time>
+                </p>
+            @endif
             <p class="text-xs text-base-content/70 mt-1.5 leading-relaxed">
                 Reviewed and maintained by our in-house engineering team. Each algorithm and client-side processing script is tested across Chrome, Firefox, Safari, and Edge to guarantee mathematical accuracy, zero server data egress, and WCAG accessibility standards.
                 <a href="{{ route('methodology') }}" class="underline font-semibold text-[#163300] dark:text-[#9fe870] ml-1">Review Methodology</a> ·

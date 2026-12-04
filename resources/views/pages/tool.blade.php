@@ -17,6 +17,7 @@
         :relatedHeading="$relatedHeading"
         :ymylType="$ymylType"
         :guideCallout="$guideCallout ?? null"
+        :reviewedOn="$reviewedOn ?? null"
     >
         @if(view()->exists("tools.{$tool->slug}"))
             @include("tools.{$tool->slug}")

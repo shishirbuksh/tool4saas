@@ -16,7 +16,7 @@ final class SecurityHeaders
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $nonce = base64_encode(random_bytes(16));
+        $nonce = $this->resolveNonce();
         $request->attributes->set('csp_nonce', $nonce);
         Vite::useCspNonce($nonce);
 
@@ -66,5 +66,20 @@ final class SecurityHeaders
         }
 
         return $response;
+    }
+
+    /**
+     * Stable per deployment (not per request), so cached HTML stays
+     * byte-identical. See config/site.php → csp_nonce.
+     */
+    private function resolveNonce(): string
+    {
+        $configured = trim((string) config('site.csp_nonce', ''));
+
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        return substr(hash('sha256', 'csp|'.(string) config('app.key')), 0, 24);
     }
 }

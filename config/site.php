@@ -36,4 +36,25 @@ return [
     | built-in consent banner still gates analytics + ad personalization.
     */
     'funding_choices_id' => (string) env('FUNDING_CHOICES_ID', ''),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Content Security Policy Nonce
+    |--------------------------------------------------------------------------
+    | When empty a stable nonce is derived from APP_KEY. A stable nonce makes
+    | the HTML byte-identical between requests, which is required for ETag/304
+    | responses and edge caching. Set CSP_NONCE to rotate it manually (for
+    | example after a security review); changing it invalidates every ETag.
+    */
+    'csp_nonce' => (string) env('CSP_NONCE', ''),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Search Engine Verification
+    |--------------------------------------------------------------------------
+    | Rendered as <meta> tags only when set. Values come straight from Google
+    | Search Console and Bing Webmaster Tools.
+    */
+    'google_verification' => (string) env('GOOGLE_SITE_VERIFICATION', ''),
+    'bing_verification' => (string) env('BING_SITE_VERIFICATION', ''),
 ];
