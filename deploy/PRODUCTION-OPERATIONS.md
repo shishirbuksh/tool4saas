@@ -177,7 +177,7 @@ node deploy/cloudflare-cache.mjs --purge  # purge only (used after a deploy)
 ```
 
 Token scopes: **Zone Read**, **Zone Settings Edit**, **Cache Rules Edit**,
-**Cache Purge** (add **Zone Rulesets Edit** for `--apply`).
+**Cache Purge** (add **Transform Rules Edit** for `--apply`).
 
 `--apply` turns off the HTML transforms, removes any response-header rule that
 deletes `ETag`, adds the `HTML edge cache (Tool4SaaS)` Cache Rule, and purges

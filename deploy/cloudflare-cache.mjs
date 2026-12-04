@@ -22,8 +22,8 @@
  *   CF_API_TOKEN=... CF_ZONE_ID=... node deploy/cloudflare-cache.mjs --purge
  *
  * Token scopes: Zone Read, Zone Settings Edit, Cache Rules Edit, Cache Purge.
- * `--apply` also needs Zone Rulesets Edit if a response-header rule removes the
- * ETag. Create the token at:
+ * `--apply` also needs Transform Rules Edit if a response-header rule removes
+ * the ETag. Create the token at:
  *   https://dash.cloudflare.com/profile/api-tokens
  */
 
@@ -115,7 +115,7 @@ async function api(path, init = {}) {
 
 function explain(error) {
   if (error.code === 10000 || error.status === 403 || error.status === 401) {
-    return `${error.message} — check that the API token has Zone Read + Zone Settings Edit + Cache Rules Edit + Cache Purge (and Zone Rulesets Edit for --apply).`;
+    return `${error.message} — check that the API token has Zone Read + Zone Settings Edit + Cache Rules Edit + Cache Purge (and Transform Rules Edit for --apply).`;
   }
   return error.message;
 }
