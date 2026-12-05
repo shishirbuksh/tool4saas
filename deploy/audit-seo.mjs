@@ -140,13 +140,46 @@ async function auditPage(url) {
   if (jsonLdBlocks.length === 0) {
     fail(url, 'json-ld', 'no structured data');
   } else {
+    const definedIds = new Map();
+    const parsedBlocks = [];
+    const walkNodes = (node, visitor) => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { node.forEach((n) => walkNodes(n, visitor)); return; }
+      if (node['@graph']) { node['@graph'].forEach((n) => walkNodes(n, visitor)); return; }
+      if (node['@type']) visitor(node);
+      for (const v of Object.values(node)) {
+        if (v && typeof v === 'object') walkNodes(v, visitor);
+      }
+    };
+    const isIdRef = (v) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 2 && typeof v['@id'] === 'string' && !v['@type'];
+
     for (const block of jsonLdBlocks) {
       try {
         const parsed = JSON.parse(block[1]);
         if (!parsed || typeof parsed !== 'object') throw new Error('not an object');
+        if (parsed['@context'] !== 'https://schema.org') {
+          fail(url, 'json-ld', `non-canonical @context: ${parsed['@context'] ?? 'missing'}`);
+        }
+        parsedBlocks.push(parsed);
+        walkNodes(parsed, (n) => {
+          if (n['@id']) definedIds.set(n['@id'], n);
+        });
       } catch (error) {
         fail(url, 'json-ld', `invalid JSON: ${String(error.message).slice(0, 80)}`);
       }
+    }
+
+    for (const parsed of parsedBlocks) {
+      walkNodes(parsed, (n) => {
+        for (const [k, v] of Object.entries(n)) {
+          const vals = Array.isArray(v) ? v : [v];
+          for (const item of vals) {
+            if (isIdRef(item) && !definedIds.has(item['@id'])) {
+              fail(url, 'json-ld', `${n['@type']} "${k}" references undefined @id ${item['@id']}`);
+            }
+          }
+        }
+      });
     }
   }
 

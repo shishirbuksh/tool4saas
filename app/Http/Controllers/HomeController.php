@@ -42,7 +42,7 @@ final class HomeController
         $totalTools = $counts['visible'];
         $metaTitle = "Tool4SaaS — {$totalTools} Free Online Developer, PDF, Text & Utility Tools";
         $metaDescription = "Use {$totalTools} free online tools for developer tasks, PDFs, images, text, and calculations. Zero accounts, 100% private, and runs entirely in your browser.";
-        $jsonLd = $this->seo->buildHomeJsonLd($baseUrl);
+        $jsonLd = $this->seo->buildHomeJsonLd($baseUrl, $categories);
 
         return view('pages.home', [
             'metaTitle' => $metaTitle,

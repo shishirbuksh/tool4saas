@@ -127,45 +127,15 @@
 
 <x-layouts.app>
     @push('seo')
+        @php
+            $hubDesc = 'Free online student tools: calculate 75% attendance bunk limits, final exam target scores, CGPA to percentage, and 4.0 GPA with zero signup and 100% privacy.';
+            $hubBaseUrl = rtrim((string) config('app.url', 'https://tool4saas.com'), '/');
+        @endphp
         <x-seo
             title="Free Student Tools: Attendance, GPA & CGPA | Tool4SaaS"
-            description="Free online student tools: calculate 75% attendance bunk limits, final exam target scores, CGPA to percentage, and 4.0 GPA with zero signup and 100% privacy."
+            :description="$hubDesc"
             canonical="{{ url('/student-tools') }}"
-            :jsonLd="[
-                '@context' => 'https://schema.org',
-                '@graph' => [
-                    [
-                        '@type' => 'CollectionPage',
-                        '@id' => url('/student-tools') . '#collection',
-                        'url' => url('/student-tools'),
-                        'name' => 'Free Student Tools & Study Calculators',
-                        'description' => 'Free online student tools: calculate 75% attendance bunk limits, final exam target scores, CGPA to percentage, and 4.0 GPA with zero signup and 100% privacy.',
-                        'inLanguage' => 'en',
-                        'isPartOf' => [
-                            '@type' => 'WebSite',
-                            'name' => 'Tool4SaaS',
-                            'url' => url('/') . '/',
-                        ],
-                    ],
-                    [
-                        '@type' => 'BreadcrumbList',
-                        'itemListElement' => [
-                            [
-                                '@type' => 'ListItem',
-                                'position' => 1,
-                                'name' => 'Home',
-                                'item' => url('/'),
-                            ],
-                            [
-                                '@type' => 'ListItem',
-                                'position' => 2,
-                                'name' => 'Student Tools Hub',
-                                'item' => url('/student-tools'),
-                            ],
-                        ],
-                    ],
-                ],
-            ]"
+            :jsonLd="app(\App\Services\SeoService::class)->buildCuratedHubJsonLd('/student-tools', 'Free Student Tools & Study Calculators', $hubDesc, 'Student Tools Hub', $studentTools, $hubBaseUrl)"
         />
     @endpush
 

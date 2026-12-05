@@ -30,23 +30,23 @@ final class BlogController extends Controller
             'ogImage' => "{$baseUrl}/og/static-blog.png",
         ];
 
+        $pillarItems = array_map(
+            static fn (array $section): array => [
+                'title' => $section['meta']->title,
+                'pillar' => $section['meta']->pillar,
+            ],
+            $sections
+        );
+
         return view('blog.index', [
             'sections' => $sections,
             'meta' => $meta,
-            'jsonLd' => [
-                '@context' => 'https://schema.org',
-                '@type' => 'CollectionPage',
-                '@id' => "{$baseUrl}/blog#collection",
-                'name' => 'Tool4SaaS Guides & Tutorials',
-                'url' => "{$baseUrl}/blog",
-                'inLanguage' => 'en',
-                'description' => $meta['description'],
-                'isPartOf' => [
-                    '@type' => 'WebSite',
-                    'name' => 'Tool4SaaS',
-                    'url' => "{$baseUrl}/",
-                ],
-            ],
+            'jsonLd' => $this->seoService->buildBlogIndexJsonLd(
+                $baseUrl,
+                'Tool4SaaS Guides & Tutorials',
+                $meta['description'],
+                $pillarItems
+            ),
         ]);
     }
 

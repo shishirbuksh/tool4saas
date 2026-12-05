@@ -208,45 +208,15 @@
 
 <x-layouts.app>
     @push('seo')
+        @php
+            $hubDesc = '22 free browser developer utilities: format JSON, decode JWT, test Regex, format SQL, generate hashes, and count AI tokens. 100% private, zero server logging.';
+            $hubBaseUrl = rtrim((string) config('app.url', 'https://tool4saas.com'), '/');
+        @endphp
         <x-seo
             title="Free Developer Tools: JSON, JWT, Regex & SQL | Tool4SaaS"
-            description="22 free browser developer utilities: format JSON, decode JWT, test Regex, format SQL, generate hashes, and count AI tokens. 100% private, zero server logging."
+            :description="$hubDesc"
             canonical="{{ url('/developer-tools') }}"
-            :jsonLd="[
-                '@context' => 'https://schema.org',
-                '@graph' => [
-                    [
-                        '@type' => 'CollectionPage',
-                        '@id' => url('/developer-tools') . '#collection',
-                        'url' => url('/developer-tools'),
-                        'name' => 'Free Developer Tools & Utilities',
-                        'description' => '22 free browser developer utilities: format JSON, decode JWT, test Regex, format SQL, generate hashes, and count AI tokens. 100% private, zero server logging.',
-                        'inLanguage' => 'en',
-                        'isPartOf' => [
-                            '@type' => 'WebSite',
-                            'name' => 'Tool4SaaS',
-                            'url' => url('/') . '/',
-                        ],
-                    ],
-                    [
-                        '@type' => 'BreadcrumbList',
-                        'itemListElement' => [
-                            [
-                                '@type' => 'ListItem',
-                                'position' => 1,
-                                'name' => 'Home',
-                                'item' => url('/'),
-                            ],
-                            [
-                                '@type' => 'ListItem',
-                                'position' => 2,
-                                'name' => 'Developer Tools Hub',
-                                'item' => url('/developer-tools'),
-                            ],
-                        ],
-                    ],
-                ],
-            ]"
+            :jsonLd="app(\App\Services\SeoService::class)->buildCuratedHubJsonLd('/developer-tools', 'Free Developer Tools & Utilities', $hubDesc, 'Developer Tools Hub', $devTools, $hubBaseUrl)"
         />
     @endpush
 

@@ -8,7 +8,7 @@
             :title="$seoTitle"
             :description="$seoDesc"
             canonical="{{ route('author') }}"
-            :jsonLd="app(\App\Services\SeoService::class)->buildStaticPageJsonLd('WebPage', $seoTitle, $seoDesc, route('author'), 'Editorial Team')"
+            :jsonLd="app(\App\Services\SeoService::class)->buildStaticPageJsonLd('AboutPage', $seoTitle, $seoDesc, route('author'), 'Editorial Team', rtrim((string) config('app.url', 'https://tool4saas.com'), '/').'/#editorial-team')"
         />
     @endpush
 

@@ -224,8 +224,11 @@ test('json-ld omits deprecated HowTo/FAQPage on tools, emits blog FAQPage with c
     $blogHtml = (string) $this->get('/blog/age-calculator-guide/how-to-calculate-age')->getContent();
     expect($blogHtml)
         ->toContain('"@type":"BlogPosting"')
-        ->toContain('"author":{"@type":"Organization"')
-        ->not->toContain('"author":{"@type":"Person"')
+        ->toContain('"author":{"@id":"https://tool4saas.com/#editorial-team"}')
+        ->toContain('"@id":"https://tool4saas.com/#editorial-team","name":"Tool4SaaS Editorial & Engineering Team"')
+        ->not->toContain('"@type":"Person"')
+        ->toContain('"mainEntityOfPage":{"@id":"https://tool4saas.com/blog/age-calculator-guide/how-to-calculate-age#webpage"}')
+        ->toContain('"@id":"https://tool4saas.com/blog/age-calculator-guide/how-to-calculate-age#webpage"')
         ->toContain('"@type":"FAQPage"')
         ->toContain('"@id":"https://tool4saas.com/blog/age-calculator-guide/how-to-calculate-age#faq"')
         ->toContain('"@type":"Question"')

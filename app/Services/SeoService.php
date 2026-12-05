@@ -232,6 +232,76 @@ final class SeoService
     }
 
     /**
+     * Canonical organization entity used as publisher/provider across every page type.
+     *
+     * @return array<string, mixed>
+     */
+    private function organizationNode(string $base): array
+    {
+        return [
+            '@type' => 'Organization',
+            '@id' => "{$base}/#organization",
+            'name' => 'Tool4SaaS',
+            'url' => "{$base}/",
+            'description' => 'Browser-based productivity utilities for PDFs, images, text, developer tasks, and everyday calculations.',
+            'knowsAbout' => [
+                'PDF tools',
+                'Image compression and conversion',
+                'Online calculators',
+                'Developer utilities',
+                'Text processing',
+                'SEO tools',
+            ],
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => "{$base}/icon-512.png",
+                'width' => 512,
+                'height' => 512,
+            ],
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'contactType' => 'customer support',
+                'url' => "{$base}/contact",
+                'availableLanguage' => ['English'],
+            ],
+            'publishingPrinciples' => "{$base}/methodology",
+            'subOrganization' => ['@id' => "{$base}/#editorial-team"],
+        ];
+    }
+
+    /**
+     * Editorial team that authors and reviews content. Modelled as a
+     * sub-organization so we never invent a Person author.
+     *
+     * @return array<string, mixed>
+     */
+    private function editorialTeamNode(string $base): array
+    {
+        return [
+            '@type' => 'Organization',
+            '@id' => "{$base}/#editorial-team",
+            'name' => 'Tool4SaaS Editorial & Engineering Team',
+            'url' => "{$base}/author",
+            'parentOrganization' => ['@id' => "{$base}/#organization"],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function websiteNode(string $base): array
+    {
+        return [
+            '@type' => 'WebSite',
+            '@id' => "{$base}/#website",
+            'url' => "{$base}/",
+            'name' => 'Tool4SaaS',
+            'inLanguage' => 'en',
+            'publisher' => ['@id' => "{$base}/#organization"],
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function buildToolJsonLd(ToolDTO $tool, string $baseUrl): array
@@ -261,52 +331,9 @@ final class SeoService
 
         $appCategory = $categoryMap[$tool->category] ?? 'UtilitiesApplication';
 
-        $wikidataMap = [
-            'uuid-generator' => 'https://www.wikidata.org/wiki/Q275296',
-            'json-to-yaml' => 'https://www.wikidata.org/wiki/Q2063',
-            'yaml-to-json' => 'https://www.wikidata.org/wiki/Q2063',
-            'json-formatter' => 'https://www.wikidata.org/wiki/Q2063',
-            'cagr-calculator' => 'https://www.wikidata.org/wiki/Q1121950',
-            'auto-loan-calculator' => 'https://www.wikidata.org/wiki/Q474088',
-            'simple-interest-calculator' => 'https://www.wikidata.org/wiki/Q178712',
-            'compound-interest-calculator' => 'https://www.wikidata.org/wiki/Q178712',
-            'invoice-generator' => 'https://www.wikidata.org/wiki/Q182190',
-            'resume-builder' => 'https://www.wikidata.org/wiki/Q186649',
-            'bmi-calculator' => 'https://www.wikidata.org/wiki/Q131238',
-            'qr-code-generator' => 'https://www.wikidata.org/wiki/Q12203',
-            'image-compressor' => 'https://www.wikidata.org/wiki/Q863777',
-            'word-counter' => 'https://www.wikidata.org/wiki/Q384976',
-            'password-generator' => 'https://www.wikidata.org/wiki/Q327349',
-            'base64-tool' => 'https://www.wikidata.org/wiki/Q219488',
-            'regex-tester' => 'https://www.wikidata.org/wiki/Q185612',
-            'percentage-calculator' => 'https://www.wikidata.org/wiki/Q11229',
-            'percentage-change' => 'https://www.wikidata.org/wiki/Q11229',
-            'case-converter' => 'https://www.wikidata.org/wiki/Q18535',
-            'timestamp-converter' => 'https://www.wikidata.org/wiki/Q14648',
-            'mortgage-calculator' => 'https://www.wikidata.org/wiki/Q184288',
-            'hash-generator' => 'https://www.wikidata.org/wiki/Q183493',
-            'markdown-editor' => 'https://www.wikidata.org/wiki/Q11936',
-            'svg-optimizer' => 'https://www.wikidata.org/wiki/Q6199',
-            'color-contrast' => 'https://www.wikidata.org/wiki/Q1202',
-            'color-converter' => 'https://www.wikidata.org/wiki/Q1075',
-            'unit-converter' => 'https://www.wikidata.org/wiki/Q13094',
-            'currency-converter' => 'https://www.wikidata.org/wiki/Q8142',
-            'age-calculator' => 'https://www.wikidata.org/wiki/Q185836',
-            'sip-calculator' => 'https://www.wikidata.org/wiki/Q7663806',
-            'emi-calculator' => 'https://www.wikidata.org/wiki/Q474088',
-            'scientific-calculator' => 'https://www.wikidata.org/wiki/Q1059533',
-            'fraction-calculator' => 'https://www.wikidata.org/wiki/Q1055745',
-            'gpa-calculator' => 'https://www.wikidata.org/wiki/Q1074127',
-            'calorie-calculator' => 'https://www.wikidata.org/wiki/Q130964',
-            'date-calculator' => 'https://www.wikidata.org/wiki/Q12138',
-            'income-tax-calculator' => 'https://www.wikidata.org/wiki/Q8161',
-            'concrete-calculator' => 'https://www.wikidata.org/wiki/Q22657',
-            'profit-margin-calculator' => 'https://www.wikidata.org/wiki/Q384074',
-            'attendance-calculator' => 'https://www.wikidata.org/wiki/Q11023',
-            'final-grade-calculator' => 'https://www.wikidata.org/wiki/Q182548',
-            'cgpa-to-percentage-calculator' => 'https://www.wikidata.org/wiki/Q1074127',
-            'student-loan-calculator' => 'https://www.wikidata.org/wiki/Q1058223',
-        ];
+        $editorialTeam = $this->editorialTeamNode($base);
+
+        $organization = $this->organizationNode($base);
 
         $webAppEntity = [
             '@type' => 'WebApplication',
@@ -328,29 +355,9 @@ final class SeoService
                 'priceCurrency' => 'USD',
             ],
             'featureList' => array_slice($tool->keywords, 0, 5),
-            'author' => [
-                '@type' => 'Organization',
-                '@id' => "{$base}/#organization",
-                'name' => 'Tool4SaaS Editorial & Engineering Team',
-                'url' => "{$base}/author",
-            ],
-            'reviewedBy' => [
-                '@type' => 'Organization',
-                '@id' => "{$base}/#organization",
-                'name' => 'Tool4SaaS Editorial & Engineering Team',
-                'url' => "{$base}/author",
-            ],
-            'provider' => [
-                '@type' => 'Organization',
-                '@id' => "{$base}/#organization",
-                'name' => 'Tool4SaaS',
-                'url' => $base,
-            ],
+            'author' => ['@id' => "{$base}/#editorial-team"],
+            'provider' => ['@id' => "{$base}/#organization"],
         ];
-
-        if (isset($wikidataMap[$tool->slug])) {
-            $webAppEntity['sameAs'] = $wikidataMap[$tool->slug];
-        }
 
         $graph = [
             [
@@ -362,24 +369,10 @@ final class SeoService
                 'inLanguage' => 'en',
                 'datePublished' => $datePublished,
                 'dateModified' => $dateModified,
-                'author' => [
-                    '@type' => 'Organization',
-                    '@id' => "{$base}/#organization",
-                    'name' => 'Tool4SaaS Editorial & Engineering Team',
-                    'url' => "{$base}/author",
-                ],
-                'reviewedBy' => [
-                    '@type' => 'Organization',
-                    '@id' => "{$base}/#organization",
-                    'name' => 'Tool4SaaS Editorial & Engineering Team',
-                    'url' => "{$base}/author",
-                ],
-                'isPartOf' => [
-                    '@type' => 'WebSite',
-                    '@id' => "{$base}/#website",
-                    'name' => 'Tool4SaaS',
-                    'url' => "{$base}/",
-                ],
+                'lastReviewed' => $dateModified,
+                'author' => ['@id' => "{$base}/#editorial-team"],
+                'reviewedBy' => ['@id' => "{$base}/#editorial-team"],
+                'isPartOf' => ['@id' => "{$base}/#website"],
                 'mainEntity' => ['@id' => "{$url}#webapp"],
                 'breadcrumb' => ['@id' => "{$url}#breadcrumb"],
             ],
@@ -408,6 +401,9 @@ final class SeoService
                     ],
                 ],
             ],
+            $organization,
+            $editorialTeam,
+            $this->websiteNode($base),
         ];
 
         return ['@context' => 'https://schema.org', '@graph' => $graph];
@@ -440,14 +436,27 @@ final class SeoService
                 ['@type' => 'ListItem', 'position' => 4, 'name' => $post->title, 'item' => $canonical],
             ];
 
-        $authorOrg = [
-            '@type' => 'Organization',
-            '@id' => "{$base}/#organization",
-            'name' => 'Tool4SaaS Editorial Team',
-            'url' => "{$base}/author",
-        ];
+        $authorOrg = $this->editorialTeamNode($base);
+
+        $publisherOrg = $this->organizationNode($base);
 
         $graph = [
+            [
+                '@type' => 'WebPage',
+                '@id' => "{$canonical}#webpage",
+                'url' => $canonical,
+                'name' => $post->title,
+                'description' => $post->description,
+                'inLanguage' => 'en',
+                'datePublished' => $post->published,
+                'dateModified' => $post->updated,
+                'lastReviewed' => $post->updated,
+                'author' => ['@id' => "{$base}/#editorial-team"],
+                'reviewedBy' => ['@id' => "{$base}/#editorial-team"],
+                'isPartOf' => ['@id' => "{$base}/#website"],
+                'mainEntity' => ['@id' => "{$canonical}#article"],
+                'breadcrumb' => ['@id' => "{$canonical}#breadcrumb"],
+            ],
             [
                 '@type' => 'BlogPosting',
                 '@id' => "{$canonical}#article",
@@ -456,31 +465,24 @@ final class SeoService
                 'url' => $canonical,
                 'image' => $ogImage,
                 'inLanguage' => 'en',
+                'articleSection' => $pillarTitle ?? $post->pillar,
+                'keywords' => array_slice($post->keywords, 0, 8),
+                'wordCount' => $post->wordCount(),
                 'datePublished' => $post->published,
                 'dateModified' => $post->updated,
-                'author' => $authorOrg,
-                'reviewer' => $authorOrg,
-                'publisher' => [
-                    '@type' => 'Organization',
-                    '@id' => "{$base}/#organization",
-                    'name' => 'Tool4SaaS',
-                    'url' => $base,
-                    'logo' => [
-                        '@type' => 'ImageObject',
-                        'url' => "{$base}/icon-512.png",
-                        'width' => 512,
-                        'height' => 512,
-                    ],
-                ],
-                'mainEntityOfPage' => [
-                    '@type' => 'WebPage',
-                    '@id' => $canonical,
-                ],
+                'author' => ['@id' => "{$base}/#editorial-team"],
+                'publisher' => ['@id' => "{$base}/#organization"],
+                'isPartOf' => ['@id' => "{$base}/#website"],
+                'mainEntityOfPage' => ['@id' => "{$canonical}#webpage"],
             ],
             [
                 '@type' => 'BreadcrumbList',
+                '@id' => "{$canonical}#breadcrumb",
                 'itemListElement' => $crumbs,
             ],
+            $publisherOrg,
+            $authorOrg,
+            $this->websiteNode($base),
         ];
 
         if (! empty($post->faqs)) {
@@ -519,47 +521,73 @@ final class SeoService
     }
 
     /**
+     * @param  list<CategoryDTO>|null  $categories
      * @return array<string, mixed>
      */
-    public function buildHomeJsonLd(string $baseUrl): array
+    public function buildHomeJsonLd(string $baseUrl, ?array $categories = null): array
     {
         $base = rtrim($baseUrl, '/');
+        $homeDescription = 'Free, private online tools for PDFs, images, text, and calculators. Zero cloud data transmission.';
+
+        $pageNode = [
+            '@type' => 'CollectionPage',
+            '@id' => "{$base}/#webpage",
+            'url' => "{$base}/",
+            'name' => 'Tool4SaaS — Free Private Online Utilities',
+            'description' => $homeDescription,
+            'inLanguage' => 'en',
+            'isPartOf' => ['@id' => "{$base}/#website"],
+            'about' => ['@id' => "{$base}/#organization"],
+        ];
+
+        $graph = [
+            $pageNode,
+            [
+                '@type' => 'WebSite',
+                '@id' => "{$base}/#website",
+                'url' => "{$base}/",
+                'name' => 'Tool4SaaS',
+                'description' => $homeDescription,
+                'inLanguage' => 'en',
+                'publisher' => ['@id' => "{$base}/#organization"],
+                'potentialAction' => [
+                    '@type' => 'SearchAction',
+                    'target' => "{$base}/?q={search_term_string}",
+                    'query-input' => 'required name=search_term_string',
+                ],
+            ],
+            $this->organizationNode($base),
+            $this->editorialTeamNode($base),
+        ];
+
+        if (! empty($categories)) {
+            $categoryItems = [];
+            foreach ($categories as $cat) {
+                if (! $cat->isIndexable()) {
+                    continue;
+                }
+                $categoryItems[] = [
+                    '@type' => 'ListItem',
+                    'position' => count($categoryItems) + 1,
+                    'name' => $cat->label,
+                    'url' => "{$base}/category/{$cat->id}",
+                ];
+            }
+
+            if (! empty($categoryItems)) {
+                $graph[0]['mainEntity'] = ['@id' => "{$base}/#categories"];
+                $graph[] = [
+                    '@type' => 'ItemList',
+                    '@id' => "{$base}/#categories",
+                    'numberOfItems' => count($categoryItems),
+                    'itemListElement' => $categoryItems,
+                ];
+            }
+        }
 
         return [
             '@context' => 'https://schema.org',
-            '@graph' => [
-                [
-                    '@type' => 'WebSite',
-                    '@id' => "{$base}/#website",
-                    'url' => "{$base}/",
-                    'name' => 'Tool4SaaS',
-                    'description' => 'Free, private online tools for PDFs, images, text, and calculators. Zero cloud data transmission.',
-                    'inLanguage' => 'en',
-                    'potentialAction' => [
-                        '@type' => 'SearchAction',
-                        'target' => "{$base}/?q={search_term_string}",
-                        'query-input' => 'required name=search_term_string',
-                    ],
-                ],
-                [
-                    '@type' => 'Organization',
-                    '@id' => "{$base}/#organization",
-                    'name' => 'Tool4SaaS',
-                    'url' => "{$base}/",
-                    'logo' => [
-                        '@type' => 'ImageObject',
-                        'url' => "{$base}/icon-512.png",
-                        'width' => 512,
-                        'height' => 512,
-                    ],
-                    'contactPoint' => [
-                        '@type' => 'ContactPoint',
-                        'contactType' => 'customer support',
-                        'url' => "{$base}/contact",
-                        'availableLanguage' => ['English'],
-                    ],
-                ],
-            ],
+            '@graph' => $graph,
         ];
     }
 
@@ -568,29 +596,39 @@ final class SeoService
      *
      * @return array<string, mixed>
      */
-    public function buildStaticPageJsonLd(string $pageType, string $name, string $description, string $canonical, string $crumbLabel): array
-    {
+    public function buildStaticPageJsonLd(
+        string $pageType,
+        string $name,
+        string $description,
+        string $canonical,
+        string $crumbLabel,
+        ?string $mainEntityId = null,
+    ): array {
         $base = rtrim((string) config('app.url', 'https://tool4saas.com'), '/');
+
+        $pageNode = [
+            '@type' => $pageType,
+            '@id' => "{$canonical}#webpage",
+            'url' => $canonical,
+            'name' => $name,
+            'description' => $description,
+            'inLanguage' => 'en',
+            'isPartOf' => ['@id' => "{$base}/#website"],
+            'publisher' => ['@id' => "{$base}/#organization"],
+            'breadcrumb' => ['@id' => "{$canonical}#breadcrumb"],
+        ];
+
+        if ($mainEntityId !== null && $mainEntityId !== '') {
+            $pageNode['mainEntity'] = ['@id' => $mainEntityId];
+        }
 
         return [
             '@context' => 'https://schema.org',
             '@graph' => [
-                [
-                    '@type' => $pageType,
-                    '@id' => "{$canonical}#webpage",
-                    'url' => $canonical,
-                    'name' => $name,
-                    'description' => $description,
-                    'inLanguage' => 'en',
-                    'isPartOf' => [
-                        '@type' => 'WebSite',
-                        '@id' => "{$base}/#website",
-                        'name' => 'Tool4SaaS',
-                        'url' => "{$base}/",
-                    ],
-                ],
+                $pageNode,
                 [
                     '@type' => 'BreadcrumbList',
+                    '@id' => "{$canonical}#breadcrumb",
                     'itemListElement' => [
                         [
                             '@type' => 'ListItem',
@@ -606,6 +644,82 @@ final class SeoService
                         ],
                     ],
                 ],
+                $this->organizationNode($base),
+                $this->editorialTeamNode($base),
+                $this->websiteNode($base),
+            ],
+        ];
+    }
+
+    /**
+     * Curated hub JSON-LD (CollectionPage + ItemList + BreadcrumbList + shared entities).
+     *
+     * @param  list<array{slug: string, name: string}>  $items
+     * @return array<string, mixed>
+     */
+    public function buildCuratedHubJsonLd(
+        string $path,
+        string $name,
+        string $description,
+        string $crumbLabel,
+        array $items,
+        string $baseUrl,
+    ): array {
+        $base = rtrim($baseUrl, '/');
+        $canonical = $base.'/'.ltrim($path, '/');
+
+        $itemList = [];
+        foreach ($items as $idx => $item) {
+            $itemList[] = [
+                '@type' => 'ListItem',
+                'position' => $idx + 1,
+                'name' => $item['name'],
+                'url' => $base.'/'.ltrim($item['slug'], '/'),
+            ];
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'CollectionPage',
+                    '@id' => "{$canonical}#collection",
+                    'url' => $canonical,
+                    'name' => $name,
+                    'description' => $description,
+                    'inLanguage' => 'en',
+                    'isPartOf' => ['@id' => "{$base}/#website"],
+                    'publisher' => ['@id' => "{$base}/#organization"],
+                    'breadcrumb' => ['@id' => "{$canonical}#breadcrumb"],
+                    'mainEntity' => ['@id' => "{$canonical}#itemlist"],
+                ],
+                [
+                    '@type' => 'ItemList',
+                    '@id' => "{$canonical}#itemlist",
+                    'numberOfItems' => count($itemList),
+                    'itemListElement' => $itemList,
+                ],
+                [
+                    '@type' => 'BreadcrumbList',
+                    '@id' => "{$canonical}#breadcrumb",
+                    'itemListElement' => [
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 1,
+                            'name' => 'Home',
+                            'item' => "{$base}/",
+                        ],
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 2,
+                            'name' => $crumbLabel,
+                            'item' => $canonical,
+                        ],
+                    ],
+                ],
+                $this->organizationNode($base),
+                $this->editorialTeamNode($base),
+                $this->websiteNode($base),
             ],
         ];
     }
@@ -639,18 +753,20 @@ final class SeoService
                     'name' => in_array($category->id, ['calculators', 'converters', 'generators'], true) || str_ends_with($category->label, 'Tools') ? $category->label : "{$category->label} Tools",
                     'description' => $category->description,
                     'inLanguage' => 'en',
-                    'isPartOf' => [
-                        '@type' => 'WebSite',
-                        'name' => 'Tool4SaaS',
-                        'url' => "{$base}/",
-                    ],
+                    'isPartOf' => ['@id' => "{$base}/#website"],
+                    'publisher' => ['@id' => "{$base}/#organization"],
+                    'breadcrumb' => ['@id' => "{$canonical}#breadcrumb"],
+                    'mainEntity' => ['@id' => "{$canonical}#itemlist"],
                 ],
                 [
                     '@type' => 'ItemList',
+                    '@id' => "{$canonical}#itemlist",
+                    'numberOfItems' => count($itemList),
                     'itemListElement' => $itemList,
                 ],
                 [
                     '@type' => 'BreadcrumbList',
+                    '@id' => "{$canonical}#breadcrumb",
                     'itemListElement' => [
                         [
                             '@type' => 'ListItem',
@@ -666,7 +782,84 @@ final class SeoService
                         ],
                     ],
                 ],
+                $this->organizationNode($base),
+                $this->editorialTeamNode($base),
+                $this->websiteNode($base),
             ],
+        ];
+    }
+
+    /**
+     * Blog index: CollectionPage + ItemList + BreadcrumbList with the shared entity graph.
+     *
+     * @param  list<array{title: string, pillar: string}>  $pillars
+     * @return array<string, mixed>
+     */
+    public function buildBlogIndexJsonLd(string $baseUrl, string $name, string $description, array $pillars = []): array
+    {
+        $base = rtrim($baseUrl, '/');
+        $canonical = "{$base}/blog";
+
+        $collectionNode = [
+            '@type' => 'CollectionPage',
+            '@id' => "{$canonical}#collection",
+            'url' => $canonical,
+            'name' => $name,
+            'description' => $description,
+            'inLanguage' => 'en',
+            'isPartOf' => ['@id' => "{$base}/#website"],
+            'publisher' => ['@id' => "{$base}/#organization"],
+            'breadcrumb' => ['@id' => "{$canonical}#breadcrumb"],
+        ];
+
+        $graph = [
+            $collectionNode,
+            [
+                '@type' => 'BreadcrumbList',
+                '@id' => "{$canonical}#breadcrumb",
+                'itemListElement' => [
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 1,
+                        'name' => 'Home',
+                        'item' => "{$base}/",
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 2,
+                        'name' => 'Blog',
+                        'item' => $canonical,
+                    ],
+                ],
+            ],
+            $this->organizationNode($base),
+            $this->editorialTeamNode($base),
+            $this->websiteNode($base),
+        ];
+
+        if (! empty($pillars)) {
+            $itemList = [];
+            foreach ($pillars as $idx => $pillar) {
+                $itemList[] = [
+                    '@type' => 'ListItem',
+                    'position' => $idx + 1,
+                    'name' => $pillar['title'],
+                    'url' => "{$base}/blog/{$pillar['pillar']}",
+                ];
+            }
+
+            $graph[0]['mainEntity'] = ['@id' => "{$canonical}#itemlist"];
+            $graph[] = [
+                '@type' => 'ItemList',
+                '@id' => "{$canonical}#itemlist",
+                'numberOfItems' => count($itemList),
+                'itemListElement' => $itemList,
+            ];
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => $graph,
         ];
     }
 
