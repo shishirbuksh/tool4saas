@@ -295,7 +295,7 @@ return [
     'calculators' => [
         'intro' => [
             'Everyday arithmetic is where a small mistake costs the most: a tip split three ways, a discount applied twice, a final grade that decides a scholarship. A calculator that shows its formula is more useful than a result you have to trust.',
-            'Fifteen calculators cover percentages, grades, tips, tax, BMI, fractions and material estimates. Each one displays the working, so the number can be checked by hand or pasted into a report with the assumption that produced it.',
+            'Fourteen calculators cover percentages, grades, tips, tax, fractions and material estimates. Each one displays the working, so the number can be checked by hand or pasted into a report with the assumption that produced it.',
         ],
         'tasks' => [
             [
@@ -325,8 +325,8 @@ return [
                 'answer' => 'Usually because one applies the percentage to the original value and the other to the updated one. Percentage change measures movement between two numbers, while percentage of measures a share of a single number.',
             ],
             [
-                'question' => 'Is the BMI calculator a medical assessment?',
-                'answer' => 'No. BMI is a population-level screening ratio that ignores body composition. It is included for general information rather than diagnosis, and a clinician should interpret it alongside other measurements.',
+                'question' => 'Should I round intermediate results?',
+                'answer' => 'Rounding early compounds error, especially across several steps. Keep full precision while working and round only the final figure, then state the rounding you used so the result can be reproduced.',
             ],
         ],
     ],
@@ -374,7 +374,7 @@ return [
     'health' => [
         'intro' => [
             'Health calculators are useful for spotting a trend or preparing questions for an appointment, not for diagnosing anything. Each tool states the formula and the assumptions behind it, so the output can be discussed with a clinician instead of being treated as a verdict.',
-            'Six tools cover daily energy needs, hydration, pregnancy dates, sleep timing, cycle prediction and training loads. Weight, cycle dates and medical targets stay in the browser and are not stored or transmitted.',
+            'Seven tools cover body mass index, daily energy needs, hydration, pregnancy dates, sleep timing, cycle prediction and training loads. Weight, cycle dates and medical targets stay in the browser and are not stored or transmitted.',
         ],
         'tasks' => [
             [

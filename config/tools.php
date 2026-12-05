@@ -2941,7 +2941,7 @@ return [
             8 => 'ideal weight calculator by height',
             9 => 'body fat rate calculator',
         ],
-        'category' => 'calculators',
+        'category' => 'health',
         'faq' => [
             0 => [
                 'question' => 'What units does the BMI tool accept?',

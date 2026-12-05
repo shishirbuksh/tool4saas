@@ -60,7 +60,7 @@ return [
     [
         'id' => 'calculators',
         'label' => 'Calculators',
-        'description' => 'Work out percentages, tips, grades, tax, BMI and material quantities with everyday calculators that show the formula behind each result.',
+        'description' => 'Work out percentages, tips, grades, tax and material quantities with everyday calculators that show the formula behind each result.',
         'indexable' => true,
     ],
     [
@@ -72,7 +72,7 @@ return [
     [
         'id' => 'health',
         'label' => 'Health & Fitness',
-        'description' => 'Estimate daily calories, hydration, pregnancy dates, sleep timing, cycle dates and one-rep max loads. Screening tools, not medical advice.',
+        'description' => 'Estimate BMI, daily calories, hydration, pregnancy dates, sleep timing, cycle dates and one-rep max loads. Screening tools, not medical advice.',
         'indexable' => true,
     ],
     [
