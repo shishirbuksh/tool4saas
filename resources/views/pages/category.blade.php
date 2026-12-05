@@ -93,13 +93,23 @@
                 </h2>
                 <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
                     @foreach($content['tasks'] as $task)
-                        <div class="rounded-3xl bg-base-100 border border-base-300 p-6 shadow-sm">
+                        @php($taskTool = !empty($task['tool']) ? ($toolsBySlug[$task['tool']] ?? null) : null)
+                        <div class="rounded-3xl bg-base-100 border border-base-300 p-6 shadow-sm flex flex-col">
                             <h3 class="font-bold text-lg text-base-content font-display">
                                 {{ $task['title'] }}
                             </h3>
                             <p class="text-sm text-base-content/75 mt-2 leading-relaxed">
                                 {{ $task['body'] }}
                             </p>
+                            @if($taskTool !== null)
+                                <a
+                                    href="{{ url('/' . $taskTool->slug) }}"
+                                    class="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-[#163300] dark:text-[#9fe870] hover:underline min-h-[44px]"
+                                >
+                                    Open {{ $taskTool->title }}
+                                    <span aria-hidden="true">→</span>
+                                </a>
+                            @endif
                         </div>
                     @endforeach
                 </div>

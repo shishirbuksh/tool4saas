@@ -10,11 +10,11 @@ use Tests\TestCase;
 final class CategoryContentTest extends TestCase
 {
     /**
-     * @return array<string, array{intro?: list<string>, tasks?: list<array{title: string, body: string}>, faqs?: list<array{question: string, answer: string}>, ymyl?: string}>
+     * @return array<string, array{intro?: list<string>, tasks?: list<array{title: string, body: string, tool?: string}>, faqs?: list<array{question: string, answer: string}>, ymyl?: string}>
      */
     private function contentMap(): array
     {
-        /** @var array<string, array{intro?: list<string>, tasks?: list<array{title: string, body: string}>, faqs?: list<array{question: string, answer: string}>, ymyl?: string}> $map */
+        /** @var array<string, array{intro?: list<string>, tasks?: list<array{title: string, body: string, tool?: string}>, faqs?: list<array{question: string, answer: string}>, ymyl?: string}> $map */
         $map = (array) config('category-content', []);
 
         return $map;
@@ -85,6 +85,29 @@ final class CategoryContentTest extends TestCase
 
             foreach ($content['faqs'] ?? [] as $faq) {
                 $response->assertSee($faq['question'])->assertSee($faq['answer']);
+            }
+        }
+    }
+
+    public function test_every_task_card_links_to_a_tool_in_its_own_category(): void
+    {
+        $registry = app(ToolRegistryService::class);
+
+        foreach ($this->contentMap() as $id => $content) {
+            $response = $this->get('/category/'.$id);
+            $response->assertStatus(200);
+
+            foreach ($content['tasks'] ?? [] as $task) {
+                $slug = $task['tool'] ?? null;
+                expect($slug)->not->toBeNull("Category [{$id}] task [{$task['title']}] has no tool link.");
+
+                $tool = $registry->findBySlug((string) $slug);
+                expect($tool)->not->toBeNull("Category [{$id}] links to unknown tool [{$slug}].")
+                    ->and($tool->category)->toBe($id, "Category [{$id}] task [{$task['title']}] links outside its hub.")
+                    ->and($tool->isIndexable())->toBeTrue();
+
+                $response->assertSee('href="'.url('/'.$tool->slug).'"', false)
+                    ->assertSee('Open '.$tool->title);
             }
         }
     }

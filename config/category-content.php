@@ -27,18 +27,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Clean up pasted text',
+                'tool' => 'word-counter',
                 'body' => 'Word Counter reports words, characters, sentences and reading time, Text Tools removes double spaces and sorts or deduplicates lines, and Case Converter normalises capitals before a document is submitted.',
             ],
             [
                 'title' => 'Compare two versions',
+                'tool' => 'text-diff',
                 'body' => 'Text Diff highlights additions and deletions in a single merged view, which is faster than reading a draft and an edited copy side by side looking for the change.',
             ],
             [
                 'title' => 'Pull structured data out of prose',
+                'tool' => 'email-extractor',
                 'body' => 'Email Extractor scans unstructured text, validates each address and removes duplicates, which is usually quicker than cleaning a copied recipient list by hand.',
             ],
             [
                 'title' => 'Move writing between formats',
+                'tool' => 'markdown-editor',
                 'body' => 'Markdown Editor exports semantic HTML, Text to Speech reads a document aloud for proofreading by ear, and Speech to Text dictates it back into editable text.',
             ],
         ],
@@ -66,18 +70,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Bill a client',
+                'tool' => 'invoice-generator',
                 'body' => 'Invoice Generator produces a numbered invoice with line items, tax, totals and your business details, ready to save as PDF and send the same day.',
             ],
             [
                 'title' => 'Apply for a job',
+                'tool' => 'resume-builder',
                 'body' => 'Resume Builder and Cover Letter Builder produce the documents, and ATS Resume Checker reviews headings and keywords for the parsing rules applicant tracking systems apply.',
             ],
             [
                 'title' => 'Quote or confirm work',
+                'tool' => 'document-generator',
                 'body' => 'Document Generator covers quotes, receipts and simple agreements, while Commission Calculator works out what a sale is actually worth after the agreed percentage.',
             ],
             [
                 'title' => 'Sign and personalise paperwork',
+                'tool' => 'signature-maker',
                 'body' => 'Signature Maker draws a signature with a mouse, stylus or finger and exports it with a transparent background, so it can be dropped into any document you already use.',
             ],
         ],
@@ -105,18 +113,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Read and repair data formats',
+                'tool' => 'json-formatter',
                 'body' => 'JSON Formatter, XML Formatter and SQL Formatter turn dense machine output into something readable and point at the character that broke the parse. Code Minifier does the reverse before a file ships.',
             ],
             [
                 'title' => 'Inspect tokens and credentials',
+                'tool' => 'jwt-decoder',
                 'body' => 'JWT Decoder shows header, payload and expiry without needing the signing secret, Hash Generator produces MD5, SHA-1, SHA-256 and SHA-512 digests, and Password Strength estimates how long a guess would take.',
             ],
             [
                 'title' => 'Encode and decode values',
+                'tool' => 'base64-tool',
                 'body' => 'Base64 Tool, URL Encoder, HTML Entities and AES Encryptor handle the transformations that show up in query strings, headers, templates and configuration files every week.',
             ],
             [
                 'title' => 'Check infrastructure and inputs',
+                'tool' => 'cron-parser',
                 'body' => 'Cron Parser translates a schedule into plain English, Subnet Calculator splits IPv4 ranges, CHMOD Calculator explains permission bits, and SSL Checker reports certificate expiry for a hostname.',
             ],
         ],
@@ -144,18 +156,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Move data between formats',
+                'tool' => 'json-csv',
                 'body' => 'JSON to CSV, CSV Viewer, JSON to YAML, YAML to JSON and JSON to Excel cover the handoffs that otherwise end in a failed import or an afternoon of copy-paste.',
             ],
             [
                 'title' => 'Translate measurements',
+                'tool' => 'unit-converter',
                 'body' => 'Unit Converter handles length, weight, temperature, area and volume at the precision you choose, which keeps significant figures consistent across a document.',
             ],
             [
                 'title' => 'Prepare values for the web',
+                'tool' => 'url-parser',
                 'body' => 'URL Parser splits a long link into its components, Image to Base64 produces inline data URIs for CSS or HTML, and Number to Words writes an amount out for an invoice or a cheque.',
             ],
             [
                 'title' => 'Inspect and package files',
+                'tool' => 'zip-creator',
                 'body' => 'CSV Viewer reads large delimited files without opening a spreadsheet, ZIP Creator bundles a set of files for delivery, and Morse Translator converts to and from dots and dashes.',
             ],
         ],
@@ -183,18 +199,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Create credentials and identifiers',
+                'tool' => 'password-generator',
                 'body' => 'Password Generator draws from the browser cryptographic random source and reports entropy, UUID Generator produces version 4 identifiers, and OTP Generator mimics six-digit codes for testing a login flow.',
             ],
             [
                 'title' => 'Fill a layout with placeholder content',
+                'tool' => 'lorem-ipsum',
                 'body' => 'Lorem Ipsum and Fake Data Generator produce paragraphs, names, addresses and email addresses so a design can be reviewed before any real content exists. Sample records also let you test a validation rule without copying a real customer row into staging.',
             ],
             [
                 'title' => 'Name a product or project',
+                'tool' => 'business-name-generator',
                 'body' => 'Business Name Generator combines prefixes and suffixes into candidate names, and Slug Generator turns the chosen one into a lowercase, URL-safe string.',
             ],
             [
                 'title' => 'Produce something scannable or random',
+                'tool' => 'barcode-generator',
                 'body' => 'Barcode Generator creates a printable barcode image, while Random Number and Coin Flip give an unbiased result for draws, decisions and test data. Both are useful when a choice has to be provably arbitrary, such as picking a winner or seeding a fixture.',
             ],
         ],
@@ -222,18 +242,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Get an image under an upload limit',
+                'tool' => 'image-compressor',
                 'body' => 'Image Editor compresses, resizes, crops and adds a border while showing the resulting file size, which is the number most application portals actually enforce.',
             ],
             [
                 'title' => 'Convert between formats',
+                'tool' => 'image-format-converter',
                 'body' => 'Image Format Converter moves between JPG, PNG and WebP and can preserve transparency, while SVG Optimizer strips editor metadata from vector files before they ship.',
             ],
             [
                 'title' => 'Check colour and accessibility',
+                'tool' => 'color-contrast',
                 'body' => 'Colour Contrast Checker reports WCAG 2.2 AA and AAA ratios for a text and background pair, and Colour Studio converts between HEX, RGB, HSL, CMYK and OKLCH while showing shades and harmonies.',
             ],
             [
                 'title' => 'Inspect metadata and build assets',
+                'tool' => 'exif-viewer',
                 'body' => 'EXIF Viewer reveals camera settings and GPS coordinates before a photo is published, Favicon Generator produces the icon sizes a browser requests, and QR Code Generator creates codes for links, text and contact details.',
             ],
         ],
@@ -261,18 +285,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Combine or reorganise documents',
+                'tool' => 'pdf-merge',
                 'body' => 'PDF Merge joins several files into one and can extract or reorder pages, which is usually quicker than printing to PDF again from the source application.',
             ],
             [
                 'title' => 'Turn pages into images',
+                'tool' => 'pdf-to-jpg',
                 'body' => 'PDF to JPG renders each page at the DPI you choose, useful for slides, previews or pasting a single page into another document.',
             ],
             [
                 'title' => 'Get the text back out',
+                'tool' => 'pdf-to-text',
                 'body' => 'PDF to Text extracts the selectable text layer into a plain file, which is what you want for search, translation or a diff against another version of the same document.',
             ],
             [
                 'title' => 'Build a PDF from images',
+                'tool' => 'image-to-pdf',
                 'body' => 'Image to PDF combines JPG, PNG and WebP files into one document with control over page size, orientation and margins.',
             ],
         ],
@@ -300,18 +328,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Work out a percentage or a change',
+                'tool' => 'percentage-calculator',
                 'body' => 'Percentage Calculator and Percentage Change handle increases, decreases and share-of-total questions, including the ambiguous cases people usually get wrong.',
             ],
             [
                 'title' => 'Turn marks into a grade',
+                'tool' => 'gpa-calculator',
                 'body' => 'GPA, Grade Calculator, Final Grade and CGPA to Percentage convert between letter grades, percentages and grade points using the scale you select.',
             ],
             [
                 'title' => 'Split a bill or price a discount',
+                'tool' => 'tip-calculator',
                 'body' => 'Tip Calculator divides a bill by head count, Discount Calculator shows the sale price and the amount saved, and GST Calculator adds or removes tax from a gross figure.',
             ],
             [
                 'title' => 'Estimate materials and attendance',
+                'tool' => 'concrete-calculator',
                 'body' => 'Concrete Calculator turns length, width and depth into cubic yards or metres with a waste allowance, and Attendance Calculator shows how many sessions can still be missed.',
             ],
         ],
@@ -339,18 +371,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Compare loan offers',
+                'tool' => 'mortgage-calculator',
                 'body' => 'Mortgage, EMI and Auto Loan calculators produce a full amortisation schedule with total interest and payoff date, and Mortgage Overpayment shows what an extra payment saves.',
             ],
             [
                 'title' => 'Understand take-home pay',
+                'tool' => 'salary-calculator',
                 'body' => 'Salary and Paycheck Calculator breaks gross pay into tax, deductions and net income, while In-Hand Salary India applies current provident fund, professional tax and regime rules.',
             ],
             [
                 'title' => 'Plan long-term savings',
+                'tool' => 'compound-interest-calculator',
                 'body' => 'Compound Interest, SIP, FD, PPF, Retirement and CAGR calculators project growth over time for the contribution schedule and rate you enter.',
             ],
             [
                 'title' => 'Decide between two paths',
+                'tool' => 'rent-vs-buy-calculator',
                 'body' => 'Rent vs Buy, Refinance, Home Affordability and Debt Payoff compare alternatives and show the break-even point rather than a single headline number.',
             ],
         ],
@@ -379,18 +415,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Estimate daily energy needs',
+                'tool' => 'calorie-calculator',
                 'body' => 'Calorie and Macro Calculator derives basal metabolic rate with the Mifflin-St Jeor equation and applies an activity multiplier for maintenance, cutting or bulking.',
             ],
             [
                 'title' => 'Plan hydration',
+                'tool' => 'water-intake-calculator',
                 'body' => 'Water Intake Calculator scales a baseline by body weight, exercise minutes and climate, then shows the result in cups so the target is easy to track during the day.',
             ],
             [
                 'title' => 'Track pregnancy or cycle dates',
+                'tool' => 'pregnancy-calculator',
                 'body' => 'Pregnancy Due Date uses the last period or conception date to estimate the due date and gestational week, while Period Calculator projects upcoming cycles and the fertile window.',
             ],
             [
                 'title' => 'Plan training and sleep',
+                'tool' => 'one-rep-max-calculator',
                 'body' => 'One-Rep Max estimates a single-rep maximum from a submaximal set and prints percentage training zones, and Sleep Cycle suggests bedtimes in ninety-minute increments with a latency buffer.',
             ],
         ],
@@ -419,18 +459,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Generate crawl files',
+                'tool' => 'sitemap-generator',
                 'body' => 'XML Sitemap Generator builds a valid sitemap from a URL list, and Robots.txt Generator writes allow, disallow and sitemap directives, including explicit rules for AI crawlers.',
             ],
             [
                 'title' => 'Write and preview metadata',
+                'tool' => 'meta-tag-generator',
                 'body' => 'Meta Tag Generator produces title, description, Open Graph and Twitter tags, while SERP Preview shows how the snippet truncates at desktop and mobile widths.',
             ],
             [
                 'title' => 'Tag campaigns consistently',
+                'tool' => 'utm-builder',
                 'body' => 'UTM Builder assembles GA4 campaign links with correct encoding, so the same campaign stops appearing three different ways in reports.',
             ],
             [
                 'title' => 'Validate markup and content',
+                'tool' => 'seo-analyzer',
                 'body' => 'FAQ Schema Generator writes FAQPage JSON-LD and checks it for syntax errors, and On-Page SEO Analyzer reviews title length, heading order, keyword density and internal links.',
             ],
         ],
@@ -458,18 +502,22 @@ return [
         'tasks' => [
             [
                 'title' => 'Work out an age or a gap',
+                'tool' => 'age-calculator',
                 'body' => 'Age Calculator returns years, months and days plus total weeks and hours, and Date Calculator adds or subtracts days, weeks and months across month-end boundaries. The same arithmetic decides eligibility windows for forms, benefits and school entry.',
             ],
             [
                 'title' => 'Convert a timestamp',
+                'tool' => 'timestamp-converter',
                 'body' => 'Timestamp Converter turns Unix seconds or milliseconds into a readable date in the timezone you choose, and back again for logs and API payloads.',
             ],
             [
                 'title' => 'Schedule across timezones',
+                'tool' => 'timezone-converter',
                 'body' => 'Timezone Converter shows the same instant in several cities, which is the quickest way to avoid booking a call an hour early during a daylight-saving transition.',
             ],
             [
                 'title' => 'Time a task or a focus block',
+                'tool' => 'pomodoro-timer',
                 'body' => 'Stopwatch records laps without leaving the tab, and Pomodoro Timer runs alternating twenty-five minute work and five minute break intervals. Use one for a timed test or workout, the other to keep a writing session on schedule.',
             ],
         ],
