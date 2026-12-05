@@ -2,77 +2,89 @@
 
 declare(strict_types=1);
 
+/*
+|--------------------------------------------------------------------------
+| Category registry
+|--------------------------------------------------------------------------
+|
+| `description` doubles as the hub meta description. Keep it between roughly
+| 110 and 160 characters and never quote a tool count: the hub badge, the
+| meta title and the ItemList JSON-LD all derive counts at runtime, so a
+| hard-coded number drifts out of date as soon as a tool moves category.
+|
+*/
+
 return [
     [
         'id' => 'text-documents',
         'label' => 'Text & Documents',
-        'description' => 'Count words, convert case, clean text and compare documents with 14 free browser-based writing utilities for everyday editing.',
+        'description' => 'Count words, convert case, compare drafts, clean pasted text and pull email addresses out of prose with private browser-based writing tools.',
         'indexable' => true,
     ],
     [
         'id' => 'business',
         'label' => 'Business & Writing',
-        'description' => 'Create invoices, resumes, quotations and receipts instantly in your browser with 7 free business document generators.',
+        'description' => 'Create invoices, resumes, quotations, receipts and signatures in the browser, with no account and no document uploaded to a server.',
         'indexable' => true,
     ],
     [
         'id' => 'developer',
         'label' => 'Developer Tools',
-        'description' => 'Encode Base64, hash, format JSON and SQL, test regex and validate code with 22 free developer utilities that run locally.',
+        'description' => 'Format JSON and SQL, decode JWTs, hash strings, test regex, split subnets and check certificates with developer utilities that run locally.',
         'indexable' => true,
     ],
     [
         'id' => 'converters',
         'label' => 'Converters',
-        'description' => 'Convert units, currencies, YAML, JSON, CSV and number systems instantly with 12 free offline converters in one click.',
+        'description' => 'Convert units, currencies, YAML, JSON, CSV and number systems in a click, with eleven of the twelve converters working fully offline.',
         'indexable' => true,
     ],
     [
         'id' => 'generators',
         'label' => 'Generators',
-        'description' => 'Generate passwords, random numbers, UUIDs, coin flips, dice rolls, favicons and robots.txt with 9 free privacy-friendly generator tools.',
+        'description' => 'Generate strong passwords, UUIDs, barcodes, placeholder copy and business names in the browser, with no sign-up and no stored output.',
         'indexable' => true,
     ],
     [
         'id' => 'images-design',
         'label' => 'Images & Design',
-        'description' => 'Generate QR codes, compress, resize, crop and frame images, extract colors and build gradients with 12 free design tools offline.',
+        'description' => 'Generate QR codes, compress and convert images, check contrast, extract colours and inspect EXIF data without sending files anywhere.',
         'indexable' => true,
     ],
     [
         'id' => 'pdf',
         'label' => 'PDF Tools',
-        'description' => 'Merge, split, compress and convert PDFs and images to PDF securely in your browser with 4 free offline PDF utilities.',
+        'description' => 'Merge, split and convert PDFs, turn pages into JPG images and extract text, all processed in the browser with no file uploads.',
         'indexable' => true,
     ],
     [
         'id' => 'calculators',
         'label' => 'Calculators',
-        'description' => 'Calculate percentages, loans, grades, discounts and BMI instantly with 15 free everyday calculators that work offline.',
+        'description' => 'Work out percentages, tips, grades, tax, BMI and material quantities with everyday calculators that show the formula behind each result.',
         'indexable' => true,
     ],
     [
         'id' => 'finance',
         'label' => 'Finance & Money',
-        'description' => 'Mortgage, SIP, salary and tax calculators for planning - 24 free tools, informational only, not financial advice.',
+        'description' => 'Model mortgages, repayment schedules, take-home pay, SIP growth, retirement and rent versus buy. Informational estimates, not financial advice.',
         'indexable' => true,
     ],
     [
         'id' => 'health',
         'label' => 'Health & Fitness',
-        'description' => 'Calorie, BMI and macro calculators for informational purposes only - not medical advice, consult a professional.',
+        'description' => 'Estimate daily calories, hydration, pregnancy dates, sleep timing, cycle dates and one-rep max loads. Screening tools, not medical advice.',
         'indexable' => true,
     ],
     [
         'id' => 'seo',
         'label' => 'SEO & Marketing',
-        'description' => 'Generate meta tags, sitemaps, robots.txt and SERP previews to rank higher with 7 free SEO and marketing utilities offline.',
+        'description' => 'Generate sitemaps, robots.txt, meta tags, UTM links and FAQ schema, then preview how a snippet looks in search results before publishing.',
         'indexable' => true,
     ],
     [
         'id' => 'time',
         'label' => 'Time & Date',
-        'description' => 'Calculate age, workdays, timezones and durations with clocks, timers and converters in 6 free time and date utilities.',
+        'description' => 'Calculate age, date differences, timezone conversions and Unix timestamps, or run a stopwatch and Pomodoro timer in the browser.',
         'indexable' => true,
     ],
 ];

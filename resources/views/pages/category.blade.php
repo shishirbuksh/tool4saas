@@ -66,7 +66,68 @@
             @endforeach
         </div>
 
-        {{-- Educational Guide Callout for Category --}}
+        {{-- Editorial overview: gives the hub page body copy of its own instead of
+             relying entirely on tool card descriptions. --}}
+        @if(!empty($content['intro']))
+            <section aria-labelledby="category-overview" class="mt-16 max-w-3xl">
+                <h2 id="category-overview" class="text-2xl sm:text-3xl font-black text-base-content tracking-tight font-display">
+                    {{ $category->label }} at a glance
+                </h2>
+                <div class="mt-4 space-y-4 text-base text-base-content/80 leading-relaxed">
+                    @foreach($content['intro'] as $paragraph)
+                        <p>{{ $paragraph }}</p>
+                    @endforeach
+                </div>
+
+                @if(!empty($content['ymyl']))
+                    <x-ymyl-disclaimer :type="$content['ymyl']" />
+                @endif
+            </section>
+        @endif
+
+        {{-- Concrete jobs, written per category so no two hubs share copy. --}}
+        @if(!empty($content['tasks']))
+            <section aria-labelledby="category-tasks" class="mt-14">
+                <h2 id="category-tasks" class="text-2xl sm:text-3xl font-black text-base-content tracking-tight font-display">
+                    Common tasks in {{ $category->label }}
+                </h2>
+                <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    @foreach($content['tasks'] as $task)
+                        <div class="rounded-3xl bg-base-100 border border-base-300 p-6 shadow-sm">
+                            <h3 class="font-bold text-lg text-base-content font-display">
+                                {{ $task['title'] }}
+                            </h3>
+                            <p class="text-sm text-base-content/75 mt-2 leading-relaxed">
+                                {{ $task['body'] }}
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        {{-- Plain-text answers: crawlable and quotable, without FAQPage JSON-LD
+             (tool pages deliberately omit that schema for the same reason). --}}
+        @if(!empty($content['faqs']))
+            <section aria-labelledby="category-faq" class="mt-14 max-w-3xl">
+                <h2 id="category-faq" class="text-2xl sm:text-3xl font-black text-base-content tracking-tight font-display">
+                    Common questions about {{ $category->label }}
+                </h2>
+                <div class="mt-6 divide-y divide-base-300 rounded-3xl bg-base-100 border border-base-300 shadow-sm overflow-hidden">
+                    @foreach($content['faqs'] as $faq)
+                        <div class="p-6">
+                            <h3 class="font-bold text-base text-base-content">
+                                {{ $faq['question'] }}
+                            </h3>
+                            <p class="text-sm text-base-content/75 mt-2 leading-relaxed">
+                                {{ $faq['answer'] }}
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         @if(!empty($categoryGuide))
             <section aria-label="Category tutorial guide" class="mt-16 p-7 sm:p-8 rounded-3xl bg-base-100 border border-base-300 shadow-sm">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 {{ !empty($categoryGuide['relatedPosts']) ? 'border-b border-base-200' : '' }}">

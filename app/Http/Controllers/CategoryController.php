@@ -46,9 +46,14 @@ final class CategoryController
         $metaDescription = $this->seo->fitMetaDescription($category->description);
         $jsonLd = $this->seo->buildCategoryJsonLd($category, $tools, $baseUrl);
 
+        /** @var array<string, array{intro?: list<string>, tasks?: list<array{title: string, body: string}>, faqs?: list<array{question: string, answer: string}>, ymyl?: string}> $contentMap */
+        $contentMap = (array) config('category-content', []);
+        $content = $contentMap[$id] ?? [];
+
         return view('pages.category', [
             'category' => $category,
             'tools' => $tools,
+            'content' => $content,
             'otherCategories' => $otherCategories,
             'categoryGuide' => $categoryGuide,
             'metaTitle' => $metaTitle,
