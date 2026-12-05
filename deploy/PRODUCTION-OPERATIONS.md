@@ -216,6 +216,13 @@ failure, and leaves `/etc/nginx/global_settings` alone for the other sites).
 `deploy-from-git.sh` runs it automatically on every deploy; run it by hand
 after editing nginx or on a fresh server:
 
+> **Important:** running `deploy/cloudpanel-deploy.sh` directly does **not**
+> patch the vhost. Changing anything on CloudPanel's **Varnish Cache** page
+> regenerates the vhost and silently restores `include /etc/nginx/global_settings`
+> plus the trailing-slash `/api` redirect. After any CloudPanel UI change,
+> deploy with `deploy/deploy-from-git.sh` or re-run the patch below, then purge
+> Varnish and Cloudflare before verifying.
+
 ```bash
 cd "$APP_DIR"
 sudo bash deploy/patch-cloudpanel-vhost.sh

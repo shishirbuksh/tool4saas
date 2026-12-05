@@ -87,6 +87,22 @@ fi
 echo "🧪 [5.5/8] Running production preflight checks..."
 bash deploy/preflight.sh
 
+# 4.6. Re-apply the per-site nginx patch. CloudPanel regenerates the vhost when
+# its Varnish/Cache UI is saved, which restores `include /etc/nginx/global_settings`
+# (duplicate security headers) and drops `location = /api` (so /api 301s to
+# /api/). The patch is idempotent, backs up the vhost and rolls back on a failed
+# `nginx -t`. Only meaningful when the pipeline runs as root.
+if [ "$(id -u)" -eq 0 ] && [ -f deploy/patch-cloudpanel-vhost.sh ]; then
+    echo "🩹 [5.6/8] Verifying the nginx vhost patch..."
+    VHOST="$(grep -lsE 'server_name[[:space:]]+.*tool4saas\.com' /etc/nginx/sites-enabled/* 2>/dev/null | head -1 || true)"
+    [ -n "$VHOST" ] || VHOST=/etc/nginx/sites-enabled/tool4saas.com.conf
+    if [ -e "$VHOST" ]; then
+        bash deploy/patch-cloudpanel-vhost.sh "$VHOST" || echo "⚠️  Vhost patch failed — run: sudo bash deploy/patch-cloudpanel-vhost.sh"
+    else
+        echo "ℹ️  No tool4saas vhost found under /etc/nginx/sites-enabled — skipping patch."
+    fi
+fi
+
 # 5. Laravel Production Optimization Caches
 echo "⚡ [6/8] Warming production caches (config, routes, views)..."
 
